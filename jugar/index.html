@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Un Millón de Mentiras</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f2a24">
+<meta name="description" content="Una caja trae un millón y alguien va a mentir hasta el final. Juega con tus amigos desde el celular.">
+<meta property="og:title" content="Un Millón de Mentiras: te invitaron a la mesa"><meta property="og:description" content="Una caja trae un millón y alguien va a mentir hasta el final.">
+<meta property="og:image" content="https://raw.githack.com/pablomonrreal1-spec/CuentaPanel/quien-lo-tiene/jugar/portada.png">
+<link rel="icon" type="image/png" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Un Millón de Mentiras"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f2a24;color:#f7f1e3;font:600 18px system-ui,sans-serif;text-align:center}</style></head><body><p id="m">Preparando la mesa…</p>
+<script>(async()=>{
+const ok=t=>t&&t.includes('id="mesa"')&&t.trimEnd().endsWith('</html>');
+const get=async(u,ms)=>{const c=new AbortController(),x=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{cache:'no-store',signal:c.signal});return r.ok?await r.text():''}catch{return''}finally{clearTimeout(x)}};
+let t=await get('https://raw.githubusercontent.com/pablomonrreal1-spec/CuentaPanel/quien-lo-tiene/index.html?t='+Math.floor(Date.now()/60000),9000);
+if(!ok(t))t=await get('respaldo.html',20000);
+if(!ok(t)){document.getElementById('m').textContent='No se pudo cargar el juego. Revisa tu internet y vuelve a abrir el enlace.';return}
+document.open();document.write(t);document.close();
+})();</script></body></html>
