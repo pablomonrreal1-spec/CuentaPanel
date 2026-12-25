@@ -2428,7 +2428,7 @@ var qrcode = function() {
 (() => {
 'use strict';
 /* ───────── Configuración ───────── */
-const BROKERS = /*BROKERS*/['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']/*END*/;
+const BROKERS = /*BROKERS*/['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://demo@demo.tbmq.io:443/mqtt']/*END*/;
 const PREFIX = 'basta-amigos-7k2q/v1/';
 const BASE = ['Nombre','Apellido','Ciudad o país','Fruta, verdura o legumbre','Animal','Cosa','Color'];
 const COLORS = ['#c9184a','#6a2bd9','#0a7f78','#1b7f3e','#a34d00','#2456e6','#a8128f','#1c1233'];
@@ -2489,8 +2489,9 @@ const Net = {
   get up() { return this.conns.some(c => c.connected); },
   open(code) {
     this.close(); this.code = code;
-    this.conns = BROKERS.map(url => {
-      const c = mqtt.connect(url, { protocolVersion: 5, clientId: 'basta_' + rid(14), clean: true, keepalive: 20, reconnectPeriod: 1500, connectTimeout: 8000, queueQoSZero: false });
+    this.conns = BROKERS.map(full => {
+      const user = (full.match(/\/\/(\w+)@/) || [])[1], url = full.replace(/\/\/\w+@/, '//');
+      const c = mqtt.connect(url, { protocolVersion: 5, ...(user ? { username: user } : {}), clientId: 'basta_' + rid(14), clean: true, keepalive: 20, reconnectPeriod: 1500, connectTimeout: 8000, queueQoSZero: false });
       c.on('connect', () => { this.upAt = Date.now(); c.subscribe(['s', 'h', 'a', 'p'].map(t => PREFIX + code + '/' + t), { qos: 1 }, () => { onNetUp(); }); });
       c.on('message', (topic, buf, pk) => { let m; try { m = JSON.parse(buf.toString()); } catch { return; } if (!m || typeof m !== 'object') return;
         if (!pk.retain) { if (this.seen.has(m._)) return; this.seen.add(m._); if (this.seen.size > 900) this.seen = new Set([...this.seen].slice(-400)); }
@@ -2594,7 +2595,7 @@ const cleanAns = a => Array.from({ length: 8 }, (_, i) => String(a?.[i] ?? '').t
 function tick() {
   const t = Date.now(), gap = t - lastTick; lastTick = t;
   if (gap > 4000) { lastHost = t; if (engine()) holdUntil = t + 3000; Net.conns.forEach(c => { if (!c.connected) try { c.reconnect(); } catch {} }); if (S || joining) { Net.send('a', { k: 'sync', from: me.id }, { qos: 0 }); } }
-  const n = $('#net'), bad = (S || joining) && !Net.up && t - Net.upAt > 5000 && t - (joining?.at || 0) > 5000; if (n.hidden === !!bad) { n.hidden = !bad; n.textContent = 'Sin conexión con la sala. Reintentando…'; }
+  const n = $('#net'), bad = (S || joining) && !Net.up && t - Net.upAt > 9000; if (n.hidden === !!bad) { n.hidden = !bad; n.textContent = 'Sin conexión con la sala. Reintentando…'; }
   if (joining && t - lastJoin > 1800) {
     lastJoin = t; if (Net.up) { Net.send('a', { k: 'join', from: me.id, name: me.name, av: me.av }); joining.tries++; }
     if (!joining.found && joining.tries > 5) { const c = joining.code; quit(); toast('No encontré la sala ' + c + '. Revisa las letras.'); }
@@ -2639,7 +2640,7 @@ async function join(code) {
   code = plain(code).replace(/[^a-z]/g, '').toUpperCase(); if (code.length !== 4) return toast('El código tiene 4 letras');
   if (!saveMe()) return; await identity(); joining = { code, tries: 0, at: Date.now(), found: false }; lastJoin = 0; lastHost = 0; enter(code); render();
 }
-function enter(code) { SS('room', code); try { history.replaceState(null, '', '#' + code); } catch {} Net.upAt = 0; Net.open(code); wake(); }
+function enter(code) { SS('room', code); try { history.replaceState(null, '', '#' + code); } catch {} Net.upAt = Date.now(); Net.open(code); wake(); }
 function quit() { Net.close(); S = null; joining = null; wasIn = false; lastHost = 0; sentBasta = 0; draftRound = -1; draft = []; SS('room', null); try { history.replaceState(null, '', location.pathname + location.search); } catch {} render(); }
 function leave() { if (S) { if (engine()) { const others = S.players.filter(p => p.id !== me.id && online(p.id)); if (others.length) { S.players = S.players.filter(p => p.id !== me.id); delete S.ans[me.id]; if (S.owner === me.id) S.owner = others[0].id; S.hostId = others[0].id; S.epoch++; if (S.turn === me.id && S.phase === 'turn') { S.round--; nextTurn(); } S.seq++; S.now = now(); Net.send('s', S, { retain: true }); } } else act('leave'); } setTimeout(quit, 350); }
 
