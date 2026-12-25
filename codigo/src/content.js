@@ -83,7 +83,7 @@ const ITEMS = {
 };
 const EVENTS = {
  calma:{n:'Día tranquilo',em:'🌤️',t:'Hoy no hay sorpresas. Eso debería preocuparles.'},
- doble:{n:'Noche doble',em:'⚔️',t:'Esta noche salen dos personas.'},
+ doble:{n:'Noche doble',em:'⚔️',t:'Esta noche sale una persona más de lo normal.'},
  apagon:{n:'Apagón',em:'🕯️',t:'Durante las pláticas nadie podrá ver quién está en cada salón.'},
  publica:{n:'Pista para todos',em:'📣',t:'El mayordomo leerá una pista verdadera durante la cena.'},
  abierta:{n:'Votos a la vista',em:'🖐️',t:'Esta noche cada voto se verá en el momento en que se emita.'},
@@ -305,8 +305,17 @@ const GAMES = {
  orden:{n:'Todo en su lugar',em:'📋',s:65,t:'Toca los elementos en el orden que se pide.'},
  stroop:{n:'Colores mentirosos',em:'🎨',s:45,t:'Toca el color de la tinta. La palabra intentará engañarte.'},
  billetes:{n:'Lluvia de billetes',em:'💸',s:55,t:'Los billetes pasan un instante. Calcula cuántos viste.'},
+ volados:{n:'Volados',em:'🪙',s:42,az:1,t:'¿Águila o sol? Ocho volados y nada más que tu suerte.'},
+ loteria:{n:'Lotería exprés',em:'🐓',s:52,az:1,t:'¡Corre y se va! Toca en tu tabla las cartas que se cantan. Quien la llene primero gana más puntos.'},
+ dados:{n:'Dados al límite',em:'🎲',s:62,az:1,t:'Lanza y suma cuantas veces quieras. Si sale un 1, pierdes lo de ese turno. Tienes cinco turnos.'},
+ mayor:{n:'Mayor o menor',em:'🃏',s:62,az:1,t:'¿La siguiente carta será mayor o menor? Cada acierto vale más. Plántate a tiempo o lo pierdes todo.'},
+ ruleta:{n:'La ruleta',em:'🎡',s:62,az:1,t:'Empiezas con 20 fichas y cinco giros. Rojo y negro pagan doble; el verde paga ocho veces.'},
+ cofres:{n:'Cofres con trampa',em:'🧰',s:62,az:1,t:'Hay nueve cofres y dos tienen trampa. Abre los que te atrevas y plántate antes de caer.'},
+ oferta:{n:'La oferta del mayordomo',em:'🤵',s:56,az:1,t:'Elige una caja. El mayordomo abrirá otras dos y te hará una oferta. ¿La aceptas o te quedas con tu caja?'},
+ carrera:{n:'Carrera de tortugas',em:'🐢',s:50,az:1,t:'Apuéstale a una tortuga. Todos ven la misma carrera. Las menos favoritas pagan más.'},
  parejas:{n:'Memoria de las cajas',em:'🎴',s:75,t:'Encuentra todas las parejas con los menos intentos posibles.'}
 };
+const LOTE = [['🐓','El gallo'],['🌹','La rosa'],['🌙','La luna'],['☀️','El sol'],['⭐','La estrella'],['💀','La calavera'],['🐟','El pescado'],['🦂','El alacrán'],['🦌','El venado'],['🌵','El nopal'],['🍉','La sandía'],['👑','La corona'],['🐸','La rana'],['🕷️','La araña'],['🥁','El tambor'],['🌴','La palma'],['🔔','La campana'],['🦜','El cotorro'],['🎻','El violoncello'],['☂️','El paraguas'],['👢','La bota'],['🌎','El mundo'],['🍐','La pera'],['🪜','La escalera']];
 const MODES = { equipos:{n:'Por equipos',t:'Gana el equipo con mejor promedio. Solo escuchas a tu equipo.'}, solo:{n:'Cada quien por su cuenta',t:'Los primeros lugares se llevan los sobres.'}, parejas:{n:'En parejas',t:'Gana la pareja con mejor promedio. Solo escuchas a tu pareja.'} };
 const HOST = {
  lobby:['Bienvenidos. Soy el mayordomo y esta noche nadie se va sin sospechar de alguien.'],
@@ -327,6 +336,6 @@ const HOST = {
 };
 const EMO = ['👀','😂','😱','🤥','🔥','👏','💀','🤝'];
 const AVS = ["🦊", "🐺", "🦉", "🐆", "🦝", "🐈‍⬛", "🦚", "🐊", "🦇", "🐘", "🦔", "🐙", "🦩", "🐗", "🦎", "🐢", "🦁", "🐯", "🐼", "🐨", "🐸", "🐵", "🐶", "🐱", "🐰", "🐻", "🐷", "🐮", "🦄", "🐔", "🐧", "🦜", "🦅", "🦋", "🐝", "🐬", "🦈", "🐳", "🦖", "🐉", "😎", "🤠", "🥸", "🤓", "🧐", "😇", "😈", "🤡", "👽", "🤖", "👻", "🎃", "🥷", "🕵️‍♂️", "🕵️‍♀️", "🧙‍♂️", "🧙‍♀️", "🧛‍♂️", "🧛‍♀️", "🦸‍♂️", "🦸‍♀️", "🤴", "👸", "👨‍🍳", "👩‍🍳", "👨‍🚀", "👩‍🚀", "👨‍🎤", "👩‍🎤", "👨‍🏫", "👩‍🏫", "👴", "👵", "🌮", "🍕", "🌶️", "🥑", "🍩", "☕", "🌵", "🌻", "🔥", "⚡", "🌙", "⭐", "⚽", "🏀", "🎸", "🎺", "🎩", "👑", "💎", "🚀", "🎲"];
-const BOTS = ['Renata','Bruno','Celia','Damián','Ofelia','Tadeo','Irene'];
+const BOTS = ['Renata','Bruno','Celia','Damián','Ofelia','Tadeo','Irene','Gael','Marina','Julián','Paloma'];
 const AWARDS = 1;
-if (typeof module !== 'undefined') module.exports = { SCN,QUIZ,WORDS,PHRASES,BEHAV,AUTO,ITEMS,EVENTS,GHOST,REASONS,DINNER,TALK,NOTES,TRIVIA,BIBLE,REFR,ORDER,MAJOR,SCR,EMOJI,ODD,GAMES,MODES,HOST,EMO,AVS,BOTS };
+if (typeof module !== 'undefined') module.exports = { SCN,QUIZ,WORDS,PHRASES,BEHAV,AUTO,ITEMS,EVENTS,GHOST,REASONS,DINNER,TALK,NOTES,TRIVIA,BIBLE,REFR,ORDER,MAJOR,SCR,EMOJI,ODD,GAMES,MODES,LOTE,HOST,EMO,AVS,BOTS };
