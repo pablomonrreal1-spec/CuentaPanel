@@ -1,0 +1,376 @@
+/* ───────── Configuración ───────── */
+const BROKERS = /*BROKERS*/['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://demo@demo.tbmq.io:443/mqtt']/*END*/;
+const PREFIX = 'quienlotiene-9d3v/v1/';
+/* Servidor de apoyo opcional para redes que bloquean la conexión directa: { urls:'turn:…', username:'…', credential:'…' } */
+const TURN = [];
+const INTRO = 11000, FAST = /[?&]rapido/.test(location.search) ? 1 : 0;
+
+/* ───────── Utilidades ───────── */
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rid = (n = 10) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+const store = (area, k, v) => { try { const s = window[area]; if (v === undefined) return JSON.parse(s.getItem('qlt.' + k)); v === null ? s.removeItem('qlt.' + k) : s.setItem('qlt.' + k, JSON.stringify(v)); } catch { return null; } };
+const LS = (k, v) => store('localStorage', k, v), SS = (k, v) => store('sessionStorage', k, v);
+const money = n => '$' + Number(n).toLocaleString('es-MX');
+const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+let toastT; const toast = (t, ms = 3400) => { $('#toast').textContent = t; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', ms); };
+
+/* ───────── Sonido: música, efectos y voz del mayordomo ───────── */
+const opt = { mus: LS('mus') ?? true, sfx: LS('sfx') ?? true, voz: LS('voz') ?? true };
+let ac = null, out = null, hiss = null;
+function audioOn() {
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 8; out.connect(ac.destination); hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+  } catch {}
+  Call.kick();
+}
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, audioOn, { passive: true, capture: true });
+const ready = () => ac && ac.state === 'running' && !document.hidden;
+function beep(f, d = .1, type = 'triangle', g = .1, w = 0, to = 0, ok = opt.sfx) { if (!ok || !ready()) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + Math.max(0, w); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v).connect(out); o.start(t); o.stop(t + d + .03); }
+function noise(d, g, w = 0, f = 1500, kind = 'bandpass', ok = opt.sfx) { if (!ok || !ready()) return; const b = ac.createBufferSource(), q = ac.createBiquadFilter(), v = ac.createGain(), t = ac.currentTime + Math.max(0, w); b.buffer = hiss; b.loop = true; q.type = kind; q.frequency.value = f; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); b.connect(q).connect(v).connect(out); b.start(t); b.stop(t + d + .02); }
+const sfx = {
+  tap: () => beep(560, .06, 'triangle', .07), good: () => { beep(784, .1, 'triangle', .12); beep(1175, .16, 'triangle', .1, .07); }, bad: () => beep(180, .22, 'sawtooth', .05, 0, 110),
+  pad: i => beep([262, 330, 392, 523][i], .26, 'triangle', .15), count: n => beep(n ? 440 : 880, .2, 'triangle', .14),
+  door: () => { noise(.5, .12, 0, 300, 'lowpass'); beep(90, .5, 'sine', .2, 0, 55); }, paper: () => noise(.22, .09, 0, 4200, 'highpass'),
+  gong: () => { [98, 147, 233].forEach((f, i) => beep(f, 2.4, 'sine', .13 - i * .03)); noise(1.2, .03, 0, 900); }, vote: () => { beep(110, .5, 'triangle', .2, 0, 70); noise(.12, .12, 0, 700, 'lowpass'); },
+  roll: d => { for (let t = 0; t < d; t += .055) noise(.05, .03 + .09 * t / d, t, 420); }, empty: () => { beep(311, .35, 'triangle', .13); beep(233, .8, 'triangle', .13, .3, 175); },
+  rich: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { beep(f, .5, 'triangle', .13, i * .09); noise(.12, .03, i * .09, 7000, 'highpass'); }), join: () => [392, 523, 659].forEach((f, i) => beep(f, .15, 'triangle', .1, i * .08)),
+  low: () => beep(700, .05, 'square', .03), emo: () => beep(500 + Math.random() * 300, .1, 'sine', .1, 0, 1000)
+};
+const MOOD = { lobby: [92, .5], quiz: [96, .5], box: [66, .8], dawn: [84, .6], game: [126, .8], fgame: [138, 1], gres: [88, .6], talk: [76, .45], dinner: [70, .5], vote: [60, .9], reveal: [58, 1], swap: [74, .9], open: [62, 1], end: [112, .7] };
+let mT = 0, mN = 0;
+function music() {
+  if (!opt.mus || !S || !ready() || S.paused) { mT = 0; return; }
+  const [bpm, lvl] = MOOD[S.phase] || [80, .5], st = 30 / bpm, now = ac.currentTime; if (!mT || mT < now - .5) mT = now + .1;
+  const left = S.t1 ? (S.t1 - nowS()) / 1000 : 99, rush = left < 12 && ['dinner', 'vote', 'game', 'fgame', 'swap'].includes(S.phase);
+  while (mT < now + .7) {
+    const root = 110 * 2 ** (scn().root / 12), bar = Math.floor(mN / 16) % 4, ch = [0, 8, 5, 7][bar], maj = ch === 8, arp = [0, 7, 12, maj ? 16 : 15, 19, maj ? 16 : 15, 12, 7][mN % 8], w = mT - now, g = lvl * (Call.on ? .5 : 1);
+    if (mN % 8 === 0) beep(root / 2 * 2 ** (ch / 12), st * 7, 'sine', .13 * g, w, 0, true);
+    if (mN % 2 === 0 || lvl > .75) beep(root * 2 * 2 ** ((ch + arp) / 12), st * 1.7, 'triangle', .028 * g, w, 0, true);
+    if (mN % 4 === 2) noise(.04, .02 * g, w, 6500, 'highpass', true);
+    if (rush && mN % 2 === 0) beep(70, .12, 'sine', .22 * g, w, 45, true);
+    mT += rush ? st * .8 : st; mN++;
+  }
+}
+let vz = null; const loadV = () => { const v = window.speechSynthesis?.getVoices() || []; vz = v.find(x => /es[-_]MX/i.test(x.lang)) || v.find(x => /es[-_](US|419)/i.test(x.lang)) || v.find(x => /^es/i.test(x.lang)) || null; }; try { loadV(); speechSynthesis.onvoiceschanged = loadV; } catch {}
+function speak(t) { if (!opt.voz || !t || document.hidden) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[«»]/g, '')); u.lang = vz?.lang || 'es-MX'; if (vz) u.voice = vz; u.rate = .97; u.pitch = .85; u.volume = .9; speechSynthesis.speak(u); } catch {} }
+
+/* ───────── Red: varios servidores a la vez; todo viaja cifrado con el código de la sala ───────── */
+const te = new TextEncoder(), td = new TextDecoder();
+const Net = {
+  conns: [], seen: new Set(), code: null, upAt: 0, key: null, top: '',
+  get up() { return this.conns.some(c => c.connected); },
+  async open(code) {
+    this.close(); this.code = code; const km = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode(PREFIX), iterations: 150000 }, km, 384));
+    this.key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); this.top = PREFIX + [...bits.slice(32)].map(b => b.toString(16).padStart(2, '0')).join('') + '/';
+    this.upAt = Date.now();
+    this.conns = BROKERS.map(full => {
+      const user = (full.match(/\/\/(\w+)@/) || [])[1], c = mqtt.connect(full.replace(/\/\/\w+@/, '//'), { protocolVersion: 5, ...(user ? { username: user } : {}), clientId: 'qlt_' + rid(14), clean: true, keepalive: 20, reconnectPeriod: 1500, connectTimeout: 8000, queueQoSZero: false });
+      c.on('connect', () => { this.upAt = Date.now(); c.subscribe(['s', 'h', 'a', 'p', 'r'].map(t => this.top + t), { qos: 1 }, () => { if (engine()) push(false); raw('a', { k: 'sync', from: me.id }); ping(); }); });
+      c.on('message', async (topic, buf, pk) => { try { const u = new Uint8Array(buf), m = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, this.key, u.slice(12)))); if (!pk.retain) { if (this.seen.has(m._)) return; this.seen.add(m._); if (this.seen.size > 1200) this.seen = new Set([...this.seen].slice(-500)); } onMsg(topic.slice(-1), m, pk.retain); } catch {} });
+      c.on('error', () => {}); return c;
+    });
+  },
+  async send(t, m, { retain = false, qos = 1 } = {}) {
+    if (!this.key) return; const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, te.encode(JSON.stringify({ ...m, _: rid(12) })))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12);
+    for (const k of this.conns) if (k.connected) k.publish(this.top + t, b, { qos, retain, properties: { messageExpiryInterval: retain ? 21600 : 20 } }, () => {});
+  },
+  close() { this.conns.forEach(c => c.end(true)); this.conns = []; this.seen.clear(); this.key = null; }
+};
+const raw = (t, m, o) => Net.send(t, m, o);
+
+/* ───────── Estado ───────── */
+let me = { id: null, name: LS('name') || '', av: LS('av') || AVS[Math.floor(Math.random() * AVS.length)] };
+let S = null, off = 0, offHost = null, joining = null, lastHost = 0, lastTick = Date.now(), holdUntil = 0, seenAt = {}, live = {}, outbox = [], lastJoin = 0, lastPing = 0, lastHb = 0, pushT = 0, lastK = 0, wasIn = false;
+const nowS = () => Date.now() + off, engine = () => !!S && S.hostId === me.id;
+const online = id => id === me.id || !!P(id)?.bot || Date.now() - (seenAt[id] || 0) < 11000;
+const P = id => S?.players.find(p => p.id === id), boss = () => !!S && (S.owner === me.id || (engine() && !online(S.owner)));
+const scn = () => SCN.find(s => s.id === S?.scn) || SCN[0], nm = id => id === '👻' ? 'El palco' : Core.nm(S, id), mine = () => !!P(me.id)?.alive;
+const newer = (a, b) => !b || a.epoch > b.epoch || (a.epoch === b.epoch && (a.hostId === b.hostId ? a.seq > b.seq : a.hostId < b.hostId));
+function clock(m) { if (m.hostId === me.id) return; const o = m.now - Date.now(); if (offHost !== m.hostId) { offHost = m.hostId; off = o; } else off = Math.max(off - 2, o); }
+function onMsg(t, m, retained) {
+  if (t === 's') { if (!Array.isArray(m.players)) return; if (S && !newer(m, S)) { if (!retained && m.hostId === S.hostId && m.hostId !== me.id) lastHost = Date.now(); return; }
+    if (retained && !S && m.hostId === me.id && !joining) return; if (!retained && m.hostId !== me.id) clock(m); if (retained && offHost === null) clock({ hostId: '?', now: m.now }); lastHost = Date.now(); S = m; delete S._; if (joining) joining.found = true; changed(); }
+  else if (t === 'h') { if (m.hostId === me.id || (S && (m.epoch < S.epoch || (m.epoch === S.epoch && m.hostId !== S.hostId)))) return; clock(m); lastHost = Date.now(); if (!S || m.epoch > S.epoch || m.seq > S.seq) raw('a', { k: 'sync', from: me.id }, { qos: 0 }); }
+  else if (t === 'p') { seenAt[m.id] = Date.now(); if (m.e) { if (m.id !== me.id && EMO.includes(m.e)) fly(m.e, nm(m.id)); return; } live[m.id] = m; }
+  else if (t === 'r') { if (m.to === me.id && m.from !== me.id) Call.hear(m); }
+  else if (t === 'a' && m.from !== me.id) { seenAt[m.from] = Date.now(); if (engine() && Date.now() > holdUntil) take(m); }
+}
+function take(m) { if (m.k === 'sync') return push(false); if (m._a && S.ack.includes(m._a)) return push(false); const ch = Core.apply(S, m, nowS(), online); if (m._a) { S.ack.push(m._a); S.ack = S.ack.slice(-50); } if (ch || m._a) push(ch); }
+function act(k, d = {}) { const m = { k, from: me.id, r: S?.k, _a: rid(8), ...d }; if (engine()) take(m); else { outbox.push({ m, at: Date.now(), last: Date.now() }); raw('a', m); } }
+function push(bump = true) { if (bump) S.seq++; if (bump) changed(); if (!pushT) pushT = setTimeout(() => { pushT = 0; if (!engine()) return; S.now = nowS(); raw('s', S, { retain: true }); lastHb = Date.now(); }, 90); }
+const ping = () => { if (P(me.id)) raw('p', { id: me.id, s: Call.on ? Call.sid : 0, m: Call.muted || !Call.at ? 1 : 0, c: Call.vt ? 1 : 0 }, { qos: 0 }); };
+
+function tick() {
+  const t = Date.now(), gap = t - lastTick; lastTick = t;
+  if (gap > 4000) { lastHost = t; if (engine()) holdUntil = t + 3000; Net.conns.forEach(c => { if (!c.connected) try { c.reconnect(); } catch {} }); if (S || joining) raw('a', { k: 'sync', from: me.id }, { qos: 0 }); }
+  if (joining && !S?.players.some(p => p.id === me.id)) { if (t - lastJoin > 1700) { lastJoin = t; if (Net.up) { raw('a', { k: 'join', from: me.id, name: me.name, av: me.av }); joining.n++; } if (joining.n > 7) { const f = joining.found, c = joining.code; quit(true); toast(f ? 'La sala está llena.' : `No encontré la sala ${c}. Revisa las letras.`); } else if (t - joining.at > 22000 && !Net.up) { quit(true); toast('No hay conexión con la sala. Revisa tu internet.'); } } }
+  if (!S) return;
+  const bad = !Net.up && t - Net.upAt > 9000; if ($('#net').hidden === bad) $('#net').hidden = !bad;
+  if (t - lastPing > 2500) { lastPing = t; ping(); }
+  outbox = outbox.filter(o => !S.ack.includes(o.m._a) && t - o.at < 12000); for (const o of outbox) if (t - o.last > 1500) { o.last = t; raw('a', o.m); }
+  if (engine()) { if (t > holdUntil) { if (Core.tick(S, nowS(), online)) push(); if (t - lastHb > 2000) { lastHb = t; raw('h', { epoch: S.epoch, seq: S.seq, hostId: me.id, now: nowS() }, { qos: 0 }); } } }
+  else if (P(me.id) && Net.up && t - Net.upAt > 4000) { const r = S.players.filter(p => !p.bot && p.id !== S.hostId && online(p.id)).findIndex(p => p.id === me.id); if (t - lastHost > 9000 + r * 3000) { S.epoch++; S.hostId = me.id; lastHost = t; if (S.lastT) S.lastT = nowS(); push(); } }
+  Call.tick(); music(); frame();
+}
+setInterval(tick, 250);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); wake(); audioOn(); } });
+let lock; async function wake() { try { if (S && !document.hidden) lock = await navigator.wakeLock?.request('screen'); } catch {} }
+
+/* ───────── Llamada: audio siempre activo y cámara opcional, directo entre celulares ───────── */
+const Call = {
+  on: false, sid: '', muted: false, at: null, vt: null, peers: {}, asked: false,
+  async start() {
+    if (this.on || !window.RTCPeerConnection) return; this.on = true; this.sid = rid(8);
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+    await this.mic(true); ping();
+  },
+  async mic(first) { try { const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); this.at = s.getAudioTracks()[0]; this.at.enabled = !this.muted; this.at.onended = () => { this.at = null; this.route(true); bar(); }; this.route(true); if (!first) toast('Ya te escuchan'); } catch (e) { toast(e?.name === 'NotAllowedError' ? 'Sin permiso de micrófono: por ahora solo escuchas. Toca el micrófono para activarlo.' : 'No encontré un micrófono: solo vas a escuchar.', 5000); } bar(); },
+  toggle() { if (!this.on) return this.start(); if (!this.at) return this.mic(); this.muted = !this.muted; this.at.enabled = !this.muted; ping(); bar(); },
+  async cam() { if (this.vt) { this.vt.stop(); this.vt = null; } else try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 320 }, frameRate: { ideal: 15, max: 20 } } }); this.vt = s.getVideoTracks()[0]; this.vt.onended = () => { this.vt = null; this.route(true); bar(); }; } catch { toast('No pude encender la cámara. Revisa el permiso del navegador.'); } this.route(true); ping(); bar(); selfCam(); },
+  stop() { this.at?.stop(); this.vt?.stop(); this.at = this.vt = null; Object.keys(this.peers).forEach(i => this.drop(i)); this.peers = {}; this.on = false; this.muted = false; },
+  drop(id) { const p = this.peers[id]; if (!p) return; try { p.pc.close(); } catch {} p.au.srcObject = null; p.au.remove(); delete this.peers[id]; },
+  make(id, sid) {
+    const old = this.peers[id], tries = old?.sid === sid ? old.tries : 0; this.drop(id); const pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...TURN] }), p = this.peers[id] = { pc, sid, tries, at: Date.now(), st: 'wait', au: document.createElement('audio'), vs: null, sa: null, sv: null, ra: 0, rv: 0 };
+    p.au.autoplay = true; p.au.setAttribute('playsinline', ''); $('#air').append(p.au);
+    pc.ontrack = e => { const ms = new MediaStream([e.track]); if (e.track.kind === 'audio') { p.au.srcObject = ms; p.au.play().catch(() => {}); } else { p.vs = ms; table(true); } };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { p.st = 'ok'; p.tries = 0; } else if (['failed', 'closed'].includes(pc.connectionState)) p.st = 'bad'; }; return p;
+  },
+  ice: pc => new Promise(ok => { if (pc.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); }),
+  async call(id, sid) { const p = this.make(id, sid), pc = p.pc; p.n = rid(8); p.tries++; try { p.sa = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender; p.sv = pc.addTransceiver('video', { direction: 'sendrecv' }).sender; this.route(); await pc.setLocalDescription(await pc.createOffer()); await this.ice(pc); if (this.peers[id] === p) raw('r', { from: me.id, to: id, s: this.sid, ts: sid, t: 'offer', n: p.n, d: pc.localDescription.sdp }); } catch {} },
+  async hear(m) { if (!this.on || m.ts !== this.sid || !P(m.from)) return; try {
+    if (m.t === 'offer') { const p = this.make(m.from, m.s), pc = p.pc; await pc.setRemoteDescription({ type: 'offer', sdp: m.d }); for (const x of pc.getTransceivers()) { x.direction = 'sendrecv'; if (x.receiver.track.kind === 'audio') p.sa = x.sender; else p.sv = x.sender; } this.route(); await pc.setLocalDescription(await pc.createAnswer()); await this.ice(pc); if (this.peers[m.from] === p) raw('r', { from: me.id, to: m.from, s: this.sid, ts: m.s, t: 'answer', n: m.n, d: pc.localDescription.sdp }); }
+    else { const p = this.peers[m.from]; if (p && p.n === m.n && p.pc.signalingState === 'have-local-offer') await p.pc.setRemoteDescription({ type: 'answer', sdp: m.d }); } } catch {} },
+  /* A cada quien se le manda la voz y la cámara solo si le toca escucharte en este momento */
+  route(force) { const t = nowS(), n = Object.keys(this.peers).length; for (const id in this.peers) { const p = this.peers[id], h = Core.hears(S, me.id, id, t), a = h ? this.at : null, v = h ? this.vt : null; if (p.sa && (force || p.ca !== a)) { p.ca = a; p.sa.replaceTrack(a).catch(() => {}); } if (p.sv && (force || p.cv !== v)) { p.cv = v; p.sv.replaceTrack(v).then(() => { if (!v) return; const q = p.sv.getParameters(); if (q.encodings?.[0]) { q.encodings[0].maxBitrate = n > 5 ? 90000 : n > 3 ? 140000 : 240000; p.sv.setParameters(q).catch(() => {}); } }).catch(() => {}); } p.au.muted = !Core.hears(S, id, me.id, t); } },
+  kick() { for (const i in this.peers) { const a = this.peers[i].au; if (a.srcObject && a.paused) a.play().catch(() => {}); } },
+  tick() { if (!this.on || !S) return; const t = Date.now(); for (const id in this.peers) if (!P(id) || (!online(id) && t - (seenAt[id] || 0) > 14000)) this.drop(id);
+    for (const p of S.players) { if (p.bot || p.id === me.id || !online(p.id)) continue; const v = live[p.id]?.s, q = this.peers[p.id]; if (!v) continue; if (me.id < p.id && (!q || q.sid !== v || (q.st !== 'ok' && t - q.at > (q.st === 'bad' ? 2500 : 8000) && q.tries < 8))) this.call(p.id, v); if (q) { if (q.st === 'wait' && t - q.at > 20000) q.st = 'bad'; let l = 0; try { for (const r of q.pc.getReceivers()) for (const s of r.getSynchronizationSources?.() || []) l = Math.max(l, s.audioLevel || 0); } catch {} q.talk = l > .02 && !q.au.muted; } } this.route(); }
+};
+
+/* ───────── Entrar y salir ───────── */
+const chan = 'BroadcastChannel' in window ? new BroadcastChannel('qlt') : null; let probing = null, claimed = false;
+if (chan) chan.onmessage = e => { if (e.data.q && e.data.q === me.id) chan.postMessage({ used: me.id }); if (e.data.used && e.data.used === probing) claimed = true; };
+async function identity() { if (me.id) return; let id = SS('id'); if (!id) { id = LS('id'); if (id && chan) { probing = id; chan.postMessage({ q: id }); await new Promise(r => setTimeout(r, 180)); probing = null; if (claimed) id = null; } } me.id = id || rid(); SS('id', me.id); if (!claimed) LS('id', me.id); }
+const saveMe = () => { me.name = (ui.name ?? me.name).trim().slice(0, 12); if (!me.name) { toast('Escribe tu nombre primero'); $('#name')?.focus(); return false; } LS('name', me.name); LS('av', me.av); return true; };
+async function enter(code, create) {
+  if (!saveMe()) return; code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!create && code.length !== 5) return toast('El código tiene 5 letras');
+  if (!crypto.subtle) return toast('Abre el enlace con https para poder jugar.');
+  audioOn(); ui.busy = true; render(); await identity(); Call.start(); seenAt = {}; live = {}; off = 0; offHost = null; outbox = [];
+  if (create) { code = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[b % 24]).join(''); S = Core.room(code, me.id); S.seen = LS('seen') || {}; Core.apply(S, { k: 'join', from: me.id, name: me.name, av: me.av }, nowS()); }
+  else joining = { code, n: 0, at: Date.now(), found: false }; lastJoin = 0; lastHost = Date.now(); wasIn = !!create;
+  SS('code', code); history.replaceState(null, '', location.pathname + location.search + '#' + code); await Net.open(code); ui.busy = false; if (create) push(); wake(); changed();
+}
+function quit(silent) { if (S && P(me.id) && !silent) act('leave'); const N = Net.conns.slice(); setTimeout(() => N.forEach(c => c.end(true)), 600); Net.conns = []; Net.key = silent ? null : Net.key; Call.stop(); S = null; joining = null; outbox = []; wasIn = false; SS('code', null); history.replaceState(null, '', location.pathname + location.search); ui.sheet = null; ui.busy = false; try { speechSynthesis.cancel(); } catch {} theme(); changed(); }
+
+/* ───────── Interfaz ───────── */
+const ui = { sheet: null, name: null, code: (location.hash.slice(1) || SS('code') || '').toUpperCase(), q: {}, note: '', why: null, to: null, veto: false, sw: [], ghost: null, held: false, seenBox: 0, inboxN: 0, lineK: 0 };
+const G = { cur: 0 };
+const btn = (a, t, c = '', x = '') => `<button class="btn ${c}" data-a="${a}" ${x}>${t}</button>`;
+const lead = (t, d) => `<div><h2>${t}</h2>${d ? `<p class="mu" style="margin-top:6px">${d}</p>` : ''}</div>`;
+const LID = (rich, op, cls = '') => `<svg class="box ${op ? 'op' : ''} ${cls}" viewBox="0 0 200 170" role="img" aria-label="${op ? (rich ? 'Caja con el millón' : 'Caja vacía') : 'Caja cerrada'}"><rect x="20" y="76" width="160" height="16" fill="#1c0f08"/><g class="in">${rich ? '<g fill="#8fd39a" stroke="#1d5a33" stroke-width="2.5"><rect x="38" y="46" width="58" height="34" rx="3" transform="rotate(-9 67 63)"/><rect x="104" y="44" width="58" height="34" rx="3" transform="rotate(8 133 61)"/><rect x="70" y="36" width="60" height="42" rx="3"/><circle cx="100" cy="57" r="9" fill="none"/></g><path d="M100 4v18M52 14l9 15M148 14l-9 15" stroke="#e9b44c" stroke-width="5" stroke-linecap="round"/>' : '<path d="M80 60q10-18 22-4t20-6" fill="none" stroke="#c3cdbf" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 8"/>'}</g><rect x="14" y="84" width="172" height="78" rx="7" fill="#7a3b1e"/><path d="M14 104h172M14 142h172" stroke="#e9b44c" stroke-width="5"/><rect x="86" y="92" width="28" height="30" rx="4" fill="#e9b44c"/><circle cx="100" cy="104" r="4.5" fill="#2a1c12"/><path d="M98 105h4l2 11h-8z" fill="#2a1c12"/><g class="lid"><path d="M14 86V62q0-22 22-22h128q22 0 22 22v24z" fill="#8f4826"/><path d="M14 74h172" stroke="#e9b44c" stroke-width="5"/></g></svg>`;
+function theme() { const s = S && S.phase !== 'lobby' ? scn() : SCN[0], r = document.documentElement.style; r.setProperty('--bg', s.bg); r.setProperty('--pn', s.pn); r.setProperty('--ac', s.ac); r.setProperty('--hi', s.hi); $('meta[name=theme-color]').content = s.bg; }
+
+const V = {
+  home() {
+    return `<div class="c" style="padding-top:22px">${LID(true, true)}<h1 style="margin-top:14px">¿Quién lo tiene?</h1><p class="mu" style="margin-top:10px">Una caja trae un millón. Quien la tenga debe mentir hasta el final. Los demás tienen que descubrirlo.</p></div>
+    <div class="pn"><label class="sm" for="name">Tu nombre</label><input type="text" id="name" data-i="name" maxlength="12" autocomplete="off" value="${esc(ui.name ?? me.name)}" placeholder="Como te conocen todos"><div class="chips" role="group" aria-label="Elige tu figura">${AVS.map(a => `<button class="chip ${a === me.av ? 'on' : ''}" data-a="av" data-v="${a}" style="font-size:23px;padding:6px 10px" aria-label="Figura ${a}">${a}</button>`).join('')}</div></div>
+    ${ui.code ? btn('join', ui.busy ? 'Entrando…' : 'Entrar a la sala ' + esc(ui.code), '', ui.busy ? 'disabled' : '') + btn('clear', 'Usar otro código', 'alt s') : `${btn('create', ui.busy ? 'Creando…' : 'Crear una sala', '', ui.busy ? 'disabled' : '')}<div class="row"><div class="g"><input type="text" data-i="ty" aria-label="Código de la sala" placeholder="Código de 5 letras" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(ui.ty || '')}"></div><button class="btn alt" style="width:auto" data-a="join2">Entrar</button></div>`}
+    ${btn('rules', 'Cómo se juega', 'alt s')}<p class="mu sm c">De 4 a 8 jugadores. Al entrar, tu navegador te pedirá permiso para usar el micrófono.</p>`;
+  },
+  lobby() {
+    const n = S.players.length, b = boss(), url = location.origin + location.pathname + '#' + S.code;
+    return `<div class="c"><p class="mu">Código de la sala</p><div class="code">${esc(S.code)}</div></div><div id="qr">${qr(url)}</div>${btn('share', 'Mandar invitación')}
+    <div class="pn"><h3>Jugadores: ${n} de ${Core.MAXP}</h3>${S.players.map(p => `<div class="row"><span style="font-size:26px">${p.av}</span><span class="g"><b>${esc(p.name)}</b>${p.bot ? ' <span class="mu sm">de práctica</span>' : p.id === S.owner ? ' <span class="mu sm">anfitrión</span>' : ''}</span>${b && p.id !== me.id ? `<button class="chip" data-a="kick" data-v="${p.id}">Quitar</button>` : ''}</div>`).join('')}${b && n < Core.MAXP ? btn('bot', 'Agregar jugador de práctica', 'alt s') : ''}</div>
+    ${b ? `<div class="pn"><h3>Ritmo de la partida</h3><div class="seg">${[['rapida', 'Rápida'], ['normal', 'Normal'], ['larga', 'Larga']].map(([k, t]) => `<button class="${S.cfg.pace === k ? 'on' : ''}" data-a="pace" data-v="${k}">${t}</button>`).join('')}</div><p class="mu sm">Con ${Math.max(n, 4)} jugadores dura cerca de ${dur(Math.max(n, 4), S.cfg.pace)} minutos.</p><h3>Preguntas de la Biblia en la trivia</h3><div class="seg"><button class="${S.cfg.bible ? '' : 'on'}" data-a="bib" data-v="">Sin ellas</button><button class="${S.cfg.bible ? 'on' : ''}" data-a="bib" data-v="1">Incluir</button></div></div>${btn('start', n < Core.MINP ? `Faltan ${Core.MINP - n} para empezar` : 'Empezar la partida', '', n < Core.MINP ? 'disabled' : '')}` : '<p class="mu c">El anfitrión empezará cuando estén todos.</p>'}${btn('rules', 'Cómo se juega', 'alt s')}`;
+  },
+  quiz() {
+    if (S.rdy[me.id]) return wait('Respuestas guardadas', 'En cuanto terminen los demás se reparten las cajas.');
+    const i = S.quiz.findIndex((_, k) => ui.q[k] == null), k = i < 0 ? S.quiz.length : i;
+    return `<div class="c"><div class="ev">${scn().em}</div><h2>${esc(scn().n)}</h2><p class="mu" style="margin-top:8px">${esc(scn().tx)}</p></div><div class="pap"><h3>Cuestionario secreto, ${Math.min(k + 1, 7)} de ${S.quiz.length}</h3>${i >= 0 ? `<p class="mark">${esc(QUIZ[S.quiz[i]][0])}</p>${QUIZ[S.quiz[i]][1].map((o, x) => btn('quiz', esc(o), 'dk s', `data-v="${x}" data-q="${i}"`)).join('')}` : ''}<p class="mu sm">Contesta con la verdad. De aquí salen las pistas sobre el millonario.</p></div>`;
+  },
+  box() {
+    const rich = S.holder === me.id, a = mine();
+    if (!a) return lead('Revisan sus cajas', 'Alguien acaba de encontrar algo… o todo sigue igual.') + LID(false, false, 'shake') + ghostBox();
+    return lead(S.day ? 'Revisa tu caja otra vez' : 'Tu caja', S.day ? 'El dinero pudo cambiar de lugar.' : 'Solo una trae el millón. Que nadie vea tu pantalla.') + `<button class="pap hold" data-hold="box" style="border:0;font:inherit;padding-top:58px">${LID(rich, ui.held)}<b class="mark c">${ui.held ? (rich ? `¡Tienes ${money(S.pot)}!` : 'Está vacía') : 'Mantén presionado para abrir'}</b>${ui.held ? `<span class="mu c">${rich ? 'Miente, desvía sospechas y llega a la final con la caja en tus manos.' : 'Encuentra al millonario y vota por él en la cena.'}</span>` : ''}</button>` + (S.rdy[me.id] ? wait2() : btn('ready', 'Ya la vi', '', ui.seenBox === S.k ? '' : 'disabled'));
+  },
+  dawn() {
+    const e = EVENTS[S.ev];
+    return `<div class="pn c"><p class="mu">Día ${S.day}</p><div class="ev">${e.em}</div><h2>${e.n}</h2><p>${esc(e.t)}</p></div>` + (mine() ? secret() + (S.rdy[me.id] ? wait2() : btn('ready', 'Entendido')) : ghostBox());
+  },
+  gres() {
+    const g = S.g, w = g.win.includes(me.id), max = 100;
+    let ex = ''; if (g.id === 'trato' && g.det?.[me.id]) { const d = g.det[me.id]; ex = `<p>Te tocó con <b>${d.o === '*' ? 'el mayordomo' : esc(nm(d.o))}</b>, que eligió <b>${d.his === 'c' ? 'compartir' : 'robar'}</b>. Tú elegiste <b>${d.mine === 'c' ? 'compartir' : 'robar'}</b>.</p>`; } if (g.id === 'unico') ex = `<p>Eligieron: ${g.rank.map(i => `${esc(nm(i))} ${g.ans[i] ?? '—'}`).join(', ')}.</p>`;
+    return lead(g.mode === 'solo' ? 'Ganadores del reto' : g.mode === 'parejas' ? 'Pareja ganadora' : 'Equipo ganador', g.win.map(i => esc(nm(i))).join(', ')) + (w ? `<div class="pap pop"><h3>Tu sobre</h3>${ui.env === S.k ? `<p class="mark">${g.env[me.id] ? esc(g.env[me.id]) : 'Está vacío. Los demás no lo saben.'}</p><p class="mu sm">${g.env[me.id] ? 'Quedó guardada en tu bolsillo. Compártela, cállala o cámbiala.' : 'Puedes decir la verdad o inventar una pista.'}</p>` : btn('env', 'Abrir en privado', 'dk')}</div>` : `<div class="pn"><p>Cada ganador recibió un sobre. ${S.ev === 'dospistas' ? 'Dos traen pista y una de ellas es falsa.' : 'Solo uno trae una pista.'}</p></div>`) + (S.immune ? `<div class="pn row"><span style="font-size:28px">👑</span><p class="g"><b>${esc(nm(S.immune))}</b> no puede recibir votos esta noche.</p></div>` : '') +
+      `<div class="pn">${ex}${g.rank.map((i, k) => `<div class="row"><b style="width:22px" class="ac">${k + 1}</b><div class="g"><div class="row"><span class="g">${esc(nm(i))}</span><span>${g.score[i]}</span></div><div class="bar"><i style="width:${g.score[i] / max * 100}%"></i></div></div></div>`).join('')}</div>` + (mine() ? S.rdy[me.id] ? wait2() : btn('ready', 'Listo') : ghostBox());
+  },
+  talk() {
+    const d = S.d, my = d.room[me.id] ?? -1, a = mine(), dark = S.ev === 'apagon', who = r => Object.keys(d.room).filter(i => d.room[i] === r && P(i)?.alive), av = l => l.map(i => P(i).av).join(' ');
+    const names = scn().rooms, inR = who(my).filter(i => i !== me.id);
+    const cell = (r, t, w) => { const l = who(r), full = r >= 0 && l.length >= d.cap && my !== r; return `<button class="rm ${my === r && a ? 'on' : ''} ${w ? 'wide' : ''}" data-a="room" data-v="${r}" ${!a || full ? 'disabled' : ''}><b>${esc(t)}</b><span class="who">${dark && my !== r ? '🕯️' : av(l)}</span><span class="mu sm">${my === r && a ? 'Estás aquí' : full ? 'Lleno' : r < 0 ? 'Sin límite de personas' : dark ? 'A oscuras' : `${l.length} de ${d.cap}`}</span></button>`; };
+    return lead('Pláticas privadas', a ? 'Toca un salón para entrar. Solo te oyen quienes están contigo.' : 'Los demás platican en privado. Tú conversas con el palco.') + `<div class="rooms">${d.open.map(r => cell(r, names[r])).join('')}${cell(-1, 'Pasillo', 1)}</div>` + (a ? `<div class="pn"><p>${inR.length ? `Te escuchan: <b>${inR.map(i => esc(nm(i))).join(', ')}</b>` : 'Ahora mismo nadie te escucha.'}</p><p class="mu sm">Para romper el hielo: ${esc(TALK[(S.day * 3 + Math.floor((nowS() - S.t0) / 40000)) % TALK.length])}</p></div>` + noteBox() : ghostBox()) + board();
+  },
+  dinner() {
+    const s = ((S.paused || nowS()) - S.t0) / 1000, f = Core.floor(S, nowS()), pr = S.din.pr[Math.floor(s / 28) % S.din.pr.length], lines = Object.entries(S.d.pt).filter(([a, b]) => P(a)?.alive && P(b)?.alive), a = mine(), rn = S.players.filter(p => p.alive && S.rdy[p.id]).length;
+    return lead('La cena', a ? 'Pregunten, acusen y defiéndanse. Toca a alguien en la mesa para señalarlo.' : 'Escuchas a toda la mesa. Ellos no te oyen.') + (f ? `<div class="pn c"><p class="mu">${S.ev === 'careo' ? 'Careo' : 'Tiene la palabra'}</p><h2>${f.ids.map(i => esc(nm(i))).join(' y ')}</h2><p class="mu sm">Los demás micrófonos están cerrados. Quedan ${Math.max(0, Math.ceil(f.u - s))} s.</p></div>` : `<div class="pap"><h3>El mayordomo pregunta</h3><p class="mark">${esc(pr)}</p></div>`) + S.say.map(x => `<div class="pn row"><span style="font-size:25px">${x.em}</span><p class="g">${esc(x.tx)}</p></div>`).join('') + (lines.length ? `<div class="pn"><h3>Se señalan</h3><p>${lines.map(([x, y]) => `${esc(nm(x))} 👉 ${esc(nm(y))}`).join('<br>')}</p></div>` : '') + `<div class="row" style="justify-content:space-between;gap:2px">${EMO.map(e => `<button class="ico" style="width:38px;height:44px;background:none" data-a="emo" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>` + (a ? (S.rdy[me.id] ? wait('Listo para votar', `${rn} de ${Core.alive(S).length} están listos.`) : btn('ready', 'Estoy listo para votar', 'alt')) + noteBox() : ghostBox()) + board();
+  },
+  vote() {
+    const a = mine(), of = S.offer[me.id], pk = S.items[me.id] || [], tg = Core.targets(S), can = Core.canVote(S, me.id), done = S.votes[me.id];
+    if (!a) return lead('Están votando', S.tied ? 'Hubo empate. Votan de nuevo entre los empatados.' : 'Cada quien escribe un nombre en secreto.') + ghostBox() + openVotes();
+    return lead(S.tied ? 'Desempate' : '¿Quién tiene el millón?', S.tied ? `Entre ${S.tied.map(i => esc(nm(i))).join(' y ')}.` : 'La persona con más votos sale de la partida.') +
+      (of ? `<div class="pap pop"><h3>Cumpliste tu misión. Elige un premio</h3>${of.map(i => btn('take', `${ITEMS[i].em} ${ITEMS[i].n}<br><span style="font-weight:500;font-size:15px">${ITEMS[i].t}</span>`, 'dk s', `data-v="${i}"`)).join('')}</div>` : '') +
+      (pk.some(i => ITEMS[i]) ? `<div class="pap"><h3>Tu bolsillo, por si lo necesitas</h3>${items(pk)}</div>` : '') +
+      (S.immune && !S.tied ? `<p class="mu">👑 ${esc(nm(S.immune))} tiene inmunidad.</p>` : '') +
+      (!can ? wait('Hoy no votas en el desempate', 'Tu nombre está en juego.') : done && !ui.revote ? `<div class="pap c"><p class="mark">Tu voto: ${esc(nm(done))}</p>${btn('revote', 'Cambiarlo', 'dk s')}</div>` : tg.filter(i => i !== me.id).map(i => `<button class="pick ${ui.to === i ? 'on' : ''}" data-a="to" data-v="${i}"><span class="e">${P(i).av}</span><span>${esc(nm(i))}</span></button>`).join('') + (ui.to ? `<h3>¿Por qué? (se leerá sin tu nombre)</h3><div class="chips">${REASONS.map((r, k) => `<button class="chip ${ui.why === k ? 'on' : ''}" data-a="why" data-v="${k}">${r}</button>`).join('')}</div>` + btn('vote', 'Votar por ' + esc(nm(ui.to))) : '')) + openVotes();
+  },
+  reveal() {
+    const r = S.rv, s = ((S.paused || nowS()) - S.t0) / 1000, n = Math.max(0, Math.min(r.list.length, Math.floor((s - 3) / 1.9) + 1)), after = s - 4 - r.list.length * 1.9;
+    let h = '';
+    if (after < 0 || r.tie) { h = lead('Los votos') + r.list.slice(0, n).map((v, i) => `<div class="vt ${v.del ? 'del' : ''}" ${i < n - 1 ? 'style="animation:none"' : ''}><b>${esc(nm(v.to))}</b><span>${v.del ? 'Borrado por un escudo' : v.x2 ? 'Voto doble' : esc(v.why || '')}${S.ev === 'abierta' ? `<br>de ${esc(nm(v.by))}` : ''}</span></div>`).join('') + (r.tie && after > 0 ? `<div class="pn c pop"><h2>Empate</h2><p>${r.tie.map(i => esc(nm(i))).join(' y ')} tienen los mismos votos. Se vota otra vez.</p></div>` : ''); if (!r.list.length && !r.tie) h += '<p class="mu">Nadie votó. La suerte decidirá.</p>'; }
+    else { const k = Math.min(r.out.length - 1, Math.floor(after / 9)), id = r.out[k], z = after - k * 9, rich = r.rich === id, op = z > 5.2; if (!id) return lead('Sin eliminados esta noche');
+      h = `<div class="c"><p class="mu">${r.luck ? 'La suerte rompió el empate.' : `Con ${r.cnt[id] || 0} ${r.cnt[id] === 1 ? 'voto' : 'votos'}`}</p><h2>Sale ${esc(nm(id))}</h2></div><div class="pn c" style="padding-top:62px">${LID(rich, op, op ? '' : 'shake')}<p class="mark">${op ? rich ? `¡Tenía ${money(S.pot)}!` : 'La caja está vacía.' : 'Abre tu caja…'}</p>${op ? `<p class="mu">${rich ? 'El dinero vuelve a esconderse en otra caja.' : `Era inocente. El millonario sigue aquí y el premio sube a ${money(S.pot + 250000)}.`}</p>` : ''}</div>`; }
+    return h;
+  },
+  swap() {
+    const f = S.fin, my = f.turn === me.id, a = Core.alive(S), rich = S.holder === me.id && f.step === 0;
+    return lead('Las tres cajas', `Turno de <b class="ac">${esc(nm(f.turn))}</b>, ${f.step ? 'primer lugar' : 'segundo lugar'} del último reto. Puede intercambiar dos cajas o dejarlas como están.`) + f.log.map(l => `<p class="pn">${esc(nm(l.by))} ${l.a ? `cambió la caja de ${esc(nm(l.a))} por la de ${esc(nm(l.b))}` : 'dejó las cajas en su lugar'}.</p>`).join('') + `<div class="row">${a.map(i => `<button class="pick ${ui.sw.includes(i) ? 'on' : ''}" style="flex-direction:column;text-align:center" ${my ? '' : 'disabled'} data-a="sw" data-v="${i}"><span class="e">${P(i).av}</span>📦<span class="sm">${esc(nm(i))}</span></button>`).join('')}</div>` + (my ? btn('swap', ui.sw.length === 2 ? `Cambiar ${esc(nm(ui.sw[0]))} por ${esc(nm(ui.sw[1]))}` : 'Elige dos cajas', '', ui.sw.length === 2 ? '' : 'disabled') + btn('noswap', 'Dejarlas como están', 'alt') : '<p class="mu c">Hablen. Convénzanlo de mover, o de no mover nada.</p>') + (a.includes(me.id) ? `<div class="pap"><p>${S.fin.from === me.id ? 'Al empezar la final, el millón estaba en tu caja.' : 'Al empezar la final, tu caja estaba vacía.'}</p>${f.log.length ? '<p class="mu sm">Lleva la cuenta: las cajas ya pudieron moverse.</p>' : ''}</div>` : '');
+  },
+  open() {
+    const s = ((S.paused || nowS()) - S.t0) / 1000, o = S.fin.open || [S.winner];
+    return lead('Se abren las cajas') + `<div style="display:grid;gap:12px">${o.map((id, k) => { const op = s > 2.5 + k * 3.2; return `<div class="pn row" style="padding:26px 16px 14px"><div class="mini">${LID(id === S.winner, op, op ? '' : s > .9 + k * 3.2 ? 'shake' : '')}</div><div class="g"><h2>${esc(nm(id))}</h2><p class="${op && id === S.winner ? 'ac' : 'mu'}">${op ? id === S.winner ? money(S.pot) : 'Vacía' : '…'}</p></div></div>`; }).join('')}</div>`;
+  },
+  end() {
+    const rk = [...S.players].filter(p => !p.late).sort((a, b) => (S.pts[b.id] || 0) - (S.pts[a.id] || 0)), aw = awards();
+    return `<div class="c"><div class="ev">${P(S.winner)?.av || '🏆'}</div><h1>${esc(nm(S.winner))}</h1><p class="mark ac" style="margin-top:6px">se lleva ${money(S.pot)}</p></div>${boss() ? btn('start', 'Jugar otra partida') + btn('lobby', 'Volver a la sala', 'alt s') : '<p class="mu c">El anfitrión puede empezar otra partida.</p>'}
+    <div class="pn"><h3>Por dónde pasó el dinero</h3><p>${S.chain.map(c => esc(nm(c.id))).join(' → ')}${S.fin?.log.filter(l => l.a).length ? ' → intercambio final' : ''}</p></div>
+    ${aw.length ? `<div class="pn">${aw.map(([e, t, n]) => `<div class="li"><span>${e}</span><p class="g"><b>${t}</b><br>${esc(n)}</p></div>`).join('')}</div>` : ''}
+    <div class="pn"><h3>Puntos de astucia</h3><div class="rk">${rk.map((p, i) => `<b class="ac">${i + 1}</b><span style="font-size:23px">${p.av}</span><span>${esc(p.name)}</span><b>${S.pts[p.id] || 0}</b>`).join('')}</div></div>
+    <h2>El expediente</h2>${S.hist.map(h => `<details><summary>Día ${h.d}: ${EVENTS[h.ev]?.n || ''}</summary><p>Millonario: <b>${esc(nm(h.holder))}</b>.${h.out?.length ? ` Salió ${h.out.map(i => esc(nm(i))).join(' y ')}.` : ''}</p>${(h.clues || []).map(c => `<p>🗝️ ${c.to === 'todos' ? 'Para todos' : esc(nm(c.to))}: ${esc(c.tx)} ${c.ok ? '' : '<b>(falsa)</b>'}</p>`).join('')}${Object.entries(h.mis || {}).map(([i, m]) => `<p>${m.done ? '✅' : '❌'} ${esc(nm(i))}: ${esc(m.tx)}${m.done && m.honor ? ' <span class="mu">(palabra de honor)</span>' : ''}</p>`).join('')}${h.votes?.length ? `<p class="mu">Votos: ${h.votes.filter(v => !v.x2).map(v => `${esc(nm(v.by))} → ${esc(nm(v.to))}`).join(', ')}.</p>` : ''}</details>`).join('')}`;
+  }
+};
+const wait = (t, d) => `<div class="pn c"><h3>${t}</h3><p class="mu">${d}</p></div>`;
+const wait2 = () => { const a = Core.alive(S).filter(i => !S.rdy[i] && !P(i).bot && online(i)); return wait('Listo', a.length ? 'Faltan: ' + a.map(i => esc(nm(i))).join(', ') : 'Un momento…'); };
+const dur = (n, p) => { const d = Math.max(1, n - 3), m = { rapida: .8, normal: 1, larga: 1.25 }[p]; return Math.round((5 + d * 8.6) * m); };
+function secret() { const m = S.mis[me.id]; if (!m) return ''; return `<div class="pap"><h3>${m.big ? 'Misión del millonario' : m.prize ? 'Encargo con premio' : 'Encargo secreto'}</h3><p class="mark">${esc(m.tx)}</p><p class="mu sm">${m.auto ? 'El juego revisa solo si la cumpliste.' : 'Marca «Lo logré» en tu bolsillo. Va tu palabra de honor.'} Tienes hasta que termine la cena. ${m.big ? 'Si la cumples eliges una ventaja. Si fallas, la siguiente pista será más precisa.' : m.prize ? 'Si la cumples eliges una ventaja.' : 'Vale puntos de astucia.'}</p></div>`; }
+function items(pk) { return pk.map((i, k) => `<div class="li"><span>${ITEMS[i].em}</span><div class="g"><b>${ITEMS[i].n}</b><p class="mu sm">${ITEMS[i].t}</p>${i === 'veto' && ui.veto ? `<div class="chips" style="margin-top:6px">${Core.alive(S).filter(x => x !== me.id).map(x => `<button class="btn dk s" style="width:auto" data-a="use" data-v="veto" data-t="${x}">${esc(nm(x))}</button>`).join('')}</div>` : ''}</div>${['escudo', 'doble', 'veto', 'espia'].includes(i) && S.phase !== 'vote' ? '<span class="mu sm">En la<br>votación</span>' : i === 'veto' ? `<button class="btn dk s" style="width:auto" data-a="veto">Usar</button>` : `<button class="btn dk s" style="width:auto" data-a="use" data-v="${i}">Usar</button>`}</div>`).join(''); }
+const noteLeft = () => (S.ev === 'cartero' ? 3 : 1) - (S.d.nc[me.id] || 0);
+const noteBox = () => noteLeft() > 0 ? btn('note', '✉️ Escribir nota anónima', 'alt s') : '';
+const board = () => S.d.notes.length ? `<h3>Notas en el tablero</h3>${S.d.notes.slice().reverse().map(n => `<div class="pap" style="padding:12px 14px"><p>${esc(n.tx)}</p></div>`).join('')}` : '';
+const openVotes = () => S.ev === 'abierta' && Object.keys(S.votes).length ? `<div class="pn"><h3>Votos a la vista</h3><p>${Object.entries(S.votes).map(([a, b]) => `${esc(nm(a))} → ${esc(nm(b))}`).join('<br>')}</p></div>` : '';
+function ghostBox() {
+  if (P(me.id)?.alive || !P(me.id)) return ''; const a = Core.alive(S), p = P(me.id); let h = `<h3>Estás en el palco 👻</h3>`;
+  if (p.late) h += '<p class="mu">Llegaste con la partida empezada. Juegas desde el palco y entras en la siguiente.</p>';
+  if (!S.fin && !['fgame', 'reveal'].includes(S.phase)) h += `<p>¿Quién crees que tiene el dinero? Si aciertas ganas puntos.</p><div class="chips">${a.map(i => `<button class="chip ${S.bet[me.id] === i ? 'on' : ''}" data-a="bet" data-v="${i}">${esc(nm(i))}</button>`).join('')}</div>`;
+  if (S.phase === 'talk') { const v = S.gv[me.id]; h += `<p>Voten por una travesura para la cena:</p>${S.gc.map(c => `<button class="pick ${(ui.ghost || v?.c) === c ? 'on' : ''}" data-a="gh" data-v="${c}" style="background:${(ui.ghost || v?.c) === c ? '' : 'var(--bg)'}"><span class="e">${GHOST[c].em}</span><span>${GHOST[c].n}<br><span class="sm" style="font-weight:500">${GHOST[c].t}</span></span></button>`).join('')}${ui.ghost && GHOST[ui.ghost].x ? `<p>¿Para quién?</p><div class="chips">${a.map(i => `<button class="chip ${v?.c === ui.ghost && v?.t === i ? 'on' : ''}" data-a="ght" data-v="${i}">${esc(nm(i))}</button>`).join('')}</div>` : ''}`; }
+  if (!p.late && !S.wish[me.id] && !S.fin && S.phase !== 'reveal' && a.length > 3) h += `<p>Último deseo: déjale un escudo a alguien.</p><div class="chips">${a.map(i => `<button class="chip" data-a="wish" data-v="${i}">${esc(nm(i))}</button>`).join('')}</div>`;
+  return `<div class="pn">${h}</div>`;
+}
+function awards() {
+  const o = [], c = {}, m = {}, r = {}; for (const h of S.hist) { for (const v of h.votes || []) if (P(v.by)) { if (v.to === h.holder) c[v.by] = (c[v.by] || 0) + 1; r[v.to] = (r[v.to] || 0) + 1; } for (const i in h.mis || {}) if (h.mis[i].done) m[i] = (m[i] || 0) + 1; }
+  const top = x => { const k = Object.keys(x).sort((a, b) => x[b] - x[a]); return k.length ? [k.filter(i => x[i] === x[k[0]]).map(nm).join(', '), x[k[0]]] : null; };
+  const a = top(c), b = top(m), d = top(r); if (a) o.push(['🦅', 'Mejor olfato', `${a[0]}: ${a[1]} ${a[1] > 1 ? 'votos' : 'voto'} por el millonario`]); if (b) o.push(['🎭', 'Agente secreto', `${b[0]}: ${b[1]} ${b[1] > 1 ? 'misiones cumplidas' : 'misión cumplida'}`]); if (d) o.push(['🎯', 'Más sospechoso', `${d[0]}: ${d[1]} ${d[1] > 1 ? 'votos recibidos' : 'voto recibido'}`]); return o;
+}
+const RULES = [['🎯 El objetivo', 'Una caja trae un millón. Quien la tiene es el millonario y debe ocultarlo hasta la final. Los demás ganan si lo descubren, porque el dinero pasa a otra caja y puede tocarles.'], ['📦 Las cajas', 'Mantén presionada tu caja para mirar adentro. Cuando alguien sale, abre su caja frente a todos. Si tenía el dinero, se esconde de nuevo y todos revisan la suya.'], ['✉️ La misión secreta', 'Cada mañana recibes una misión en privado. El juego revisa algunas; otras van por tu palabra de honor y se marcan en el bolsillo. Al final de la partida se leen todas, así que las trampas salen a la luz.'], ['🏁 El reto', 'Un juego rápido, por equipos, en parejas o individual. Los ganadores reciben sobres y uno trae una pista sobre el millonario. Nadie más sabe quién la recibió.'], ['🚪 Las pláticas', 'Entra a un salón para hablar en privado. Tu voz y tu cámara llegan solo a quienes están contigo. En el pasillo se oyen entre todos los que se quedaron ahí.'], ['🍽️ La cena', 'Todos juntos. El mayordomo lanza preguntas, tocas a alguien para señalarlo y cada quien puede dejar una nota anónima al día.'], ['🗳️ La votación', 'Sale quien reciba más votos. Si hay empate se vota otra vez entre los empatados. Las ventajas que ganaste se usan aquí: escudo, voto doble, sobre lacrado y mirilla.'], ['👻 El palco', 'Al salir sigues jugando: apuestas quién lo tiene, eliges travesuras para la cena y dejas un último deseo.'], ['🏆 La final', 'Con tres personas se juega el último reto. El segundo lugar puede intercambiar dos cajas y después lo hace el primero. Se abren las tres y quien tenga el dinero gana.'], ['💡 Consejos', 'Usen audífonos si están en el mismo cuarto. Cuiden su cara al abrir la caja. Una pista que nadie más vio puede ser verdad, mentira o invento.']];
+const SHEET = {
+  rules: () => `<h2>Cómo se juega</h2>${RULES.map(([t, d]) => `<div class="pn"><h3>${t}</h3><p>${d}</p></div>`).join('')}`,
+  menu: () => `<h2>Opciones</h2>${boss() && !['lobby', 'end'].includes(S.phase) ? `<div class="pn"><h3>Control del anfitrión</h3>${btn('pause', S.paused ? 'Reanudar' : 'Pausar la partida', 's')}${btn('more', 'Dar 30 segundos más', 'alt s')}${btn('next', 'Terminar esta fase', 'alt s')}</div>` : ''}<div class="pn"><h3>Sonido</h3>${[['mus', 'Música'], ['sfx', 'Efectos'], ['voz', 'Voz del mayordomo']].map(([k, t]) => `<div class="row"><span class="g">${t}</span><button class="chip ${opt[k] ? 'on' : ''}" data-a="opt" data-v="${k}" aria-pressed="${opt[k]}">${opt[k] ? 'Encendida' : 'Apagada'}</button></div>`).join('').replace('Efectos</span>', 'Efectos</span>')}</div><div class="pn"><h3>Conexión de voz</h3>${S.players.filter(p => !p.bot && p.id !== me.id).map(p => `<div class="row"><span class="g">${esc(p.name)}</span><span class="mu sm">${!online(p.id) ? 'Sin conexión' : Call.peers[p.id]?.st === 'ok' ? 'Conectado' : Call.peers[p.id]?.st === 'bad' ? 'Su red no permite la llamada' : 'Conectando…'}</span>${boss() && !['lobby'].includes(S.phase) ? `<button class="chip" data-a="kick" data-v="${p.id}">Retirar</button>` : ''}</div>`).join('') || '<p class="mu">Todavía no hay nadie más en la llamada.</p>'}</div>${btn('rules', 'Cómo se juega', 'alt s')}${btn('quit', ui.sure ? 'Toca otra vez para salir' : 'Salir de la partida', 'alt s')}`,
+  bol: () => { const pk = S.items[me.id] || [], m = S.mis[me.id], inb = (S.inbox[me.id] || []).slice().reverse(), rich = S.holder === me.id, a = mine(); return `<h2>Tu bolsillo</h2>${a && !S.fin ? `<button class="pap hold" data-hold="peek" style="border:0;font:inherit"><b class="c mark">${ui.held ? (rich ? `📦 Tienes ${money(S.pot)}` : '📦 Tu caja está vacía') : '📦 Mantén presionado para ver tu caja'}</b></button>` : ''}${a && m && S.day && !S.fin ? secret() + (m.auto ? `<p class="${Core.check(S, me.id) ? 'ac' : 'mu'}">${Core.check(S, me.id) ? '✅ Va cumplida' : 'Todavía no se cumple.'}</p>` : ['dawn', 'game', 'gres', 'talk', 'dinner'].includes(S.phase) ? btn('claim', m.claim ? '✅ Lo logré (tocar para quitar)' : 'Lo logré', m.claim ? 's' : 'alt s') : '') : ''}${a && pk.length ? `<div class="pap"><h3>Ventajas</h3>${items(pk)}</div>` : ''}<h3>Tu libreta</h3>${inb.length ? inb.map(x => `<div class="pn li"><span>${x.em}</span><p class="g">${esc(x.tx)} <span class="mu sm">Día ${x.d}</span></p></div>`).join('') : '<p class="mu">Aquí se guardan las pistas y los mensajes que solo tú recibes.</p>'}`; },
+  note: () => `<h2>Nota anónima</h2><p class="mu">Todos la leerán y nadie sabrá que fue tuya. Te ${noteLeft() === 1 ? 'queda 1' : 'quedan ' + noteLeft()} hoy.</p><input type="text" data-i="note" maxlength="110" aria-label="Texto de la nota" placeholder="Escribe algo…" value="${esc(ui.note)}"><div class="chips">${ui.sug.map(n => `<button class="chip" style="text-align:left;background:var(--pn)" data-a="sug" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>${btn('sendnote', 'Dejarla en el tablero')}`
+};
+function qr(u) { try { const q = qrcode(0, 'M'); q.addData(u); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { return ''; } }
+
+let htmlA = '', htmlS = '', gameK = -1;
+const setH = (el, h) => { const f = document.activeElement, i = f?.dataset?.i, a = f?.selectionStart; const st = el.scrollTop; el.innerHTML = h; el.scrollTop = st; if (i) { const n = el.querySelector(`[data-i="${i}"]`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(a, a); } catch {} } } };
+const strip = h => h.replace(/ value="[^"]*"/g, '');
+function render() {
+  const inn = !!S && !!P(me.id), ph = !inn ? 'home' : S.phase, gm = ['game', 'fgame'].includes(ph);
+  if (gm) gameView(); else { if (gameK >= 0) { stopGame(); htmlA = ''; } let h; if (joining && !inn && ph === 'home') h = `<div class="c" style="padding-top:60px">${LID(false, false, 'shake')}<h2>Entrando a la sala ${esc(joining.code)}…</h2></div>${btn('cancel', 'Cancelar', 'alt s')}`; else h = V[ph](); if (strip(h) !== strip(htmlA)) { setH(app, h); } htmlA = h; }
+  const sh = $('#sheet'), s = ui.sheet && (inn || ui.sheet === 'rules') ? `<div class="row"><div class="g"></div><button class="ico" data-a="close" aria-label="Cerrar">✕</button></div>` + SHEET[ui.sheet]() : ''; if (strip(s) !== strip(htmlS)) { if (sh.hidden !== !s) sh.hidden = !s; setH(sh.firstElementChild, s); if (!htmlS) sh.firstElementChild.scrollTop = 0; } htmlS = s;
+  $('#hud').hidden = !inn; if (inn) { const t = S.phase === 'lobby' ? '<b>¿Quién lo tiene?</b>Sala de espera' : `<b>${esc(scn().n)}</b>${S.phase === 'end' ? 'Fin de la partida' : S.day ? `Día ${S.day}. En juego: ${money(S.pot)}` : 'Primera noche'}`; if ($('#ttl').innerHTML !== t) $('#ttl').innerHTML = t; }
+  table(); bar();
+}
+let mesaK = '';
+function table(force) {
+  const el = $('#mesa'); if (!S || !P(me.id)) { if (mesaK) el.replaceChildren(); mesaK = ''; return; }
+  const ph = S.phase, t = nowS(), small = ['quiz', 'box', 'dawn', 'game', 'fgame', 'swap', 'vote', 'end', 'gres'].includes(ph) && !Object.values(live).some(x => x.c) && !Call.vt || ['game', 'fgame', 'quiz'].includes(ph), a = mine(), dark = ph === 'talk' && S.ev === 'apagon';
+  let ps = ph === 'lobby' && S.players.length < 2 ? [] : [...S.players]; if (ph === 'talk') ps.sort((x, y) => Core.hears(S, y.id, me.id, t) - Core.hears(S, x.id, me.id, t));
+  const cls = small ? '' : 'grid' + (ps.length <= 6 ? ' few' : ''); if (el.className !== cls) el.className = cls;
+  const key = ps.map(p => p.id).join(); if (key !== mesaK) { for (const p of ps) { let n = document.getElementById('t-' + p.id); if (!n) { n = document.createElement('button'); n.id = 't-' + p.id; n.dataset.a = 'tile'; n.dataset.v = p.id; n.innerHTML = '<span class="av"></span><video muted playsinline autoplay></video><span class="nm"></span><span class="bd"></span><span class="st"></span>'; } el.append(n); } [...el.children].forEach(n => { if (!ps.some(p => 't-' + p.id === n.id)) n.remove(); }); mesaK = key; }
+  const cnt = {}; if (ph === 'dinner') Object.values(S.d.pt).forEach(i => cnt[i] = (cnt[i] || 0) + 1);
+  for (const p of ps) { const n = document.getElementById('t-' + p.id), q = Call.peers[p.id], my = p.id === me.id, h = my || Core.hears(S, p.id, me.id, t), l = live[p.id], vid = n.children[1], cam = my ? !!Call.vt : h && l?.c && q?.vs && q.st === 'ok';
+    if (cam) { const src = my ? selfStream() : q.vs; if (vid.srcObject !== src) { vid.srcObject = src; vid.play().catch(() => {}); } }
+    const c = 't' + (my ? ' me' : '') + (cam ? ' cam' : '') + (q?.talk && h ? ' talk' : '') + (!p.alive ? ' out' : '') + (!h && p.alive ? ' far' : '') + (ph === 'dinner' && S.d.pt[me.id] === p.id ? ' sel' : ''); if (n.className !== c) n.className = c;
+    const T = [p.av, null, p.name + (my ? ' (tú)' : ''), cnt[p.id] ? '👉' + cnt[p.id] : '', (!p.bot && !online(p.id) ? '⚠️' : !p.bot && !my && l?.m ? '🔇' : S.immune === p.id && p.alive ? '👑' : '')]; [0, 2, 3, 4].forEach(i => { if (n.children[i].textContent !== T[i]) n.children[i].textContent = T[i]; }); const lab = p.name + (p.alive ? '' : ', eliminado'); if (n.getAttribute('aria-label') !== lab) n.setAttribute('aria-label', lab); }
+}
+let selfS = null; const selfStream = () => { if (!selfS || selfS.getTracks()[0] !== Call.vt) selfS = new MediaStream([Call.vt]); return selfS; }; const selfCam = () => table(true);
+const I = { mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>', micx: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 3l16 18"/></svg>', cam: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/></svg>' };
+let barH = ''; function bar() { const b = $('#bar'); if (!S || !P(me.id)) { b.hidden = true; barH = ''; return; } b.hidden = false; const inb = (S.inbox?.[me.id] || []).length, n = Math.max(0, inb - ui.inboxN), pl = !['lobby', 'quiz', 'end'].includes(S.phase); const h = `<button class="ico ${Call.at && !Call.muted ? 'on' : 'off'}" data-a="mic" aria-label="${Call.at && !Call.muted ? 'Silenciar micrófono' : 'Activar micrófono'}">${Call.at && !Call.muted ? I.mic : I.micx}</button><button class="ico ${Call.vt ? 'on' : ''}" data-a="cam" aria-label="${Call.vt ? 'Apagar cámara' : 'Encender cámara'}">${I.cam}</button>${pl ? `<button class="bol" data-a="bol">Mi bolsillo${n ? `<i>${n}</i>` : ''}</button>` : '<span style="flex:1"></span>'}<button class="ico" data-a="menu" aria-label="Opciones">⚙️</button>`; if (h !== barH) { b.firstElementChild.innerHTML = h; barH = h; } }
+
+/* Reto en pantalla */
+let gTimers = [], gFrame = null, gState = '';
+function stopGame() { gTimers.forEach(clearTimeout); gTimers = []; gFrame = null; gameK = -1; gState = ''; app.onclick = null; }
+function gameView() {
+  const g = S.g, d = GAMES[g.id], t = (S.paused || nowS()) - S.t0, a = mine(), sent = g.score[me.id] != null || g.ans[me.id] != null || G.sent === S.k;
+  if (gameK !== S.k) { stopGame(); gameK = S.k; }
+  const st = !a ? 'see' : t < INTRO ? 'intro' : sent ? 'done' : t > INTRO + g.s * 1000 ? 'late' : S.paused ? 'pause' : 'play';
+  const grp = g.teams ? g.teams.map((x, i) => `<div class="pn" style="padding:12px;${x.includes(me.id) ? 'box-shadow:inset 0 0 0 3px var(--ac)' : ''}"><b>${g.mode === 'parejas' ? 'Pareja' : 'Equipo'} ${i + 1}</b><p>${x.map(j => esc(nm(j))).join(', ')}</p></div>`).join('') : '';
+  if (st === 'late' && gState === 'play' && !G.sent) { G.end(); }
+  if (st === gState && st !== 'done' && st !== 'see') return; const left = Core.alive(S).filter(i => g.score[i] == null && g.ans[i] == null);
+  const head = `<div class="c"><div class="ev">${d.em}</div><h2>${g.fin ? 'Último reto: ' : ''}${d.n}</h2></div>`;
+  let h = null;
+  if (st === 'intro') h = `${head}<div class="pn"><p class="mark">${d.t}</p><p class="mu">${g.fin ? 'El primer lugar será el último en mover las cajas.' : MODES[g.mode].n + '. ' + MODES[g.mode].t}</p></div>${grp}`;
+  else if (st === 'done' || st === 'see') h = `${head}${wait(a ? 'Terminaste' : 'Juegan los que siguen en la partida', left.length ? 'Faltan: ' + left.map(i => esc(nm(i))).join(', ') : 'Contando los puntos…')}${a ? '' : ghostBox()}${grp}`;
+  else if (st === 'pause') h = head + wait('Partida en pausa', 'El reto continúa en un momento.');
+  if (st !== 'play') { if (gState === 'play' && st !== 'pause') { gTimers.forEach(clearTimeout); gTimers = []; gFrame = null; } if (h !== null && h !== htmlA && !(gState === 'play' && st === 'pause')) { app.innerHTML = h; htmlA = h; } if (!(gState === 'play' && st === 'pause')) gState = st; return; }
+  gState = 'play'; htmlA = ''; app.innerHTML = `<div class="bar"><i id="gb" style="width:100%"></i></div><div id="g"></div>`; const k = S.k, el = $('#g');
+  Object.assign(G, { cur: 0, lock: false, sent: false, part: null, try: 0, wait: (ms, f) => gTimers.push(setTimeout(() => { if (gameK === k) f(); }, ms)), frame: f => gFrame = f,
+    end: v => { if (G.sent) return; G.sent = k; if (d.eng) act('ans', { a: v ?? G.part ?? (g.id === 'trato' ? 'c' : null) }); else act('score', { s: Math.round(G.cur) }); gTimers.forEach(clearTimeout); gTimers = []; render(); } });
+  Mini[g.id](el, g.id === 'trato' ? null : g.data, G);
+}
+
+/* Reloj, tensión y momentos */
+let lastLow = -1, revN = -1, ptPh = 0;
+function frame() {
+  if (!S || !P(me.id)) return; const n = $('#clk'), t = S.paused || nowS(); let s = S.t1 ? Math.max(0, Math.ceil((S.t1 - t) / 1000)) : null; if (['game', 'fgame'].includes(S.phase)) { const g = t - S.t0; s = g < INTRO ? Math.ceil((INTRO - g) / 1000) : Math.max(0, Math.ceil(S.g.s - (g - INTRO) / 1000)); if (g < INTRO && s <= 3 && s !== lastLow) { lastLow = s; sfx.count(1); } const b = $('#gb'); if (b) b.style.width = Math.max(0, 100 - (g - INTRO) / S.g.s / 10) + '%'; }
+  const show = s != null && !['lobby', 'end', 'reveal', 'open'].includes(S.phase), tx = S.paused ? 'Pausa' : show ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''; if (n.textContent !== tx) n.textContent = tx; const low = show && s <= 10; n.classList.toggle('low', low); if (low && s !== lastLow && s > 0 && ['dinner', 'vote', 'talk', 'swap'].includes(S.phase)) { lastLow = s; sfx.low(); }
+  gFrame?.();
+  if (S.phase === 'reveal') { const e = (t - S.t0) / 1000, r = S.rv, L = r.list.length, c = Math.floor((e - 3) / 1.9) + 1, af = e - 4 - L * 1.9; let m = e < 3 ? 0 : af < 0 ? Math.min(c, L) : r.tie ? 900 : 1000 + Math.floor(af / 9) * 10 + (af % 9 > 5.2 ? 2 : 1); if (m !== revN) { const o = revN; revN = m; if (m > 0 && m < 900 && m <= L) { sfx.vote(); buzz(40); speak(nm(r.list[m - 1].to)); } else if (m === 900) { sfx.gong(); speak('Empate.'); } else if (m >= 1000) { const k = Math.floor((m - 1000) / 10), id = r.out[k]; if (id && m % 10 === 1) { sfx.roll(4.6); speak(`${nm(id)}, abre tu caja.`); buzz([80, 60, 80]); } else if (id && o !== m) { r.rich === id ? sfx.rich() : sfx.empty(); buzz(250); speak(r.rich === id ? '¡Ahí está el millón!' : 'Está vacía. Votaron por un inocente.'); } } } }
+  if (S.phase === 'open') { const e = (t - S.t0) / 1000, o = S.fin.open || [], m = 5000 + o.filter((_, k) => e > 2.5 + k * 3.2).length; if (m !== revN) { const p = revN; revN = m; if (m > 5000 && p >= 5000) { const id = o[m - 5001]; id === S.winner ? (sfx.rich(), speak(`¡${nm(id)} se lleva el millón!`), confetti()) : sfx.empty(); buzz(200); } } }
+  render();
+}
+function changed() {
+  if (S && P(me.id)) { if (joining) { joining = null; sfx.join(); } wasIn = true; } else if (S && wasIn && !joining) { quit(true); return toast('Saliste de la partida.'); }
+  if (S && S.k !== lastK && P(me.id)) { const first = !lastK, ph = S.phase; lastK = S.k; Object.assign(ui, { q: ph === 'quiz' ? {} : ui.q, to: null, why: null, veto: false, sw: [], ghost: null, held: false, revote: false }); revN = -1; lastLow = -1; theme(); scrollTo({ top: 0 }); if (ui.sheet && ui.sheet !== 'rules') ui.sheet = null; if (ph === 'quiz') { ui.inboxN = 0; LS('seen', S.seen); }
+    if (ph !== 'lobby') { ({ box: sfx.door, dawn: sfx.gong, gres: sfx.good, talk: sfx.door, dinner: sfx.gong, vote: sfx.gong, swap: sfx.gong }[ph] || sfx.paper)(); let l = S.line; if (ph === 'quiz') l = scn().tx + ' ' + l; if (ph === 'dawn') l += ' ' + EVENTS[S.ev].n + '.'; if (ph === 'game' || ph === 'fgame') l += ' ' + GAMES[S.g.id].n + '.'; if (ph === 'talk' && S.ev !== 'calma') l = l; speak(l); } }
+  if (S?.phase === 'end') LS('seen', S.seen); render();
+}
+function fly(e, n) { const s = document.createElement('span'); s.innerHTML = `${e}<small>${esc(n || '')}</small>`; s.style.left = 10 + Math.random() * 74 + '%'; $('#fly').append(s); sfx.emo(); setTimeout(() => s.remove(), 2600); }
+function confetti() { for (let i = 0; i < 26; i++) setTimeout(() => { const s = document.createElement('span'); s.textContent = ['💵', '🪙', '✨'][i % 3]; s.style.left = Math.random() * 92 + '%'; $('#fly').append(s); setTimeout(() => s.remove(), 2600); }, i * 80); }
+
+/* Toques */
+document.addEventListener('input', e => { const i = e.target.dataset?.i; if (i) ui[i] = e.target.value; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sheet) { ui.sheet = null; render(); } if (e.key === 'Enter' && e.target.dataset?.i === 'ty') enter(ui.ty); if ([' ', 'Enter'].includes(e.key) && e.target.dataset?.hold && !e.repeat) { e.preventDefault(); hold(true, e.target.dataset.hold); } });
+document.addEventListener('keyup', e => { if (ui.held && [' ', 'Enter'].includes(e.key)) hold(false); });
+function hold(v, k) { if (ui.held === v) return; ui.held = v; if (v) { if (k === 'box') { ui.seenBox = S.k; sfx.door(); buzz(20); } } const b = document.querySelector('.hold svg.box'); if (b && ui.sheet == null) { b.classList.toggle('op', v); setTimeout(() => { htmlA = ''; render(); }, v ? 380 : 0); } else render(); }
+document.addEventListener('pointerdown', e => { const h = e.target.closest?.('[data-hold]'); if (h) hold(true, h.dataset.hold); });
+for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { if (ui.held) hold(false); });
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('.hold')) e.preventDefault(); });
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { ui.sheet = null; render(); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-a]'); if (!b || b.closest('#g')) return; const v = b.dataset.v, a = b.dataset.a; if (a !== 'tile') sfx.tap(); if (a !== 'quit') ui.sure = false;
+  const A = {
+    av: () => { me.av = v; LS('av', v); }, create: () => enter(null, true), join: () => enter(ui.code), join2: () => enter(ui.ty), clear: () => { ui.code = ''; SS('code', null); history.replaceState(null, '', location.pathname + location.search); }, cancel: () => quit(true),
+    rules: () => ui.sheet = 'rules', menu: () => ui.sheet = 'menu', close: () => ui.sheet = null, bol: () => { ui.sheet = 'bol'; ui.inboxN = (S.inbox[me.id] || []).length; },
+    share: async () => { const u = location.origin + location.pathname + '#' + S.code, d = { title: '¿Quién lo tiene?', text: `Te espero en la mesa. Una caja trae un millón y alguien va a mentir. Código: ${S.code}`, url: u }; try { if (navigator.share) return await navigator.share(d); await navigator.clipboard.writeText(d.text + ' ' + u); toast('Invitación copiada'); } catch {} },
+    kick: () => act('kick', { id: v }), bot: () => act('bot'), pace: () => act('cfg', { pace: v }), bib: () => act('cfg', { bible: !!v }), start: () => act('start'), lobby: () => act('lobby'), pause: () => act('pause'), more: () => { act('more'); toast('30 segundos más'); }, next: () => { act('next'); ui.sheet = null; },
+    quiz: () => { ui.q[b.dataset.q] = +v; if (S.quiz.every((_, i) => ui.q[i] != null)) act('quiz', { a: S.quiz.map((_, i) => ui.q[i]) }); }, ready: () => act('ready'), env: () => { ui.env = S.k; sfx.paper(); ui.inboxN = (S.inbox[me.id] || []).length; },
+    room: () => { act('room', { to: +v }); sfx.door(); }, note: () => { ui.note = ''; ui.sug = [...NOTES].sort(() => Math.random() - .5).slice(0, 4).map(n => n.replaceAll('{X}', nm(Core.alive(S).filter(i => i !== me.id)[Math.floor(Math.random() * (Core.alive(S).length - 1))]))); ui.sheet = 'note'; }, sug: () => { ui.note = v; const i = $('[data-i=note]'); if (i) i.value = v; }, sendnote: () => { if (!ui.note.trim()) return toast('Escribe algo primero'); act('note', { tx: ui.note }); ui.sheet = null; toast('Nota en el tablero'); },
+    emo: () => { fly(v, ''); raw('p', { id: me.id, e: v }, { qos: 0 }); if (v === '👀' && mine()) act('eyes'); }, claim: () => act('claim'), take: () => act('take', { it: v }), veto: () => ui.veto = !ui.veto, use: () => { act('use', { it: v, to: b.dataset.t }); ui.veto = false; toast(ITEMS[v].n + ': en uso'); },
+    to: () => ui.to = ui.to === v ? null : v, why: () => ui.why = ui.why === +v ? null : +v, vote: () => { act('vote', { to: ui.to, why: ui.why }); ui.revote = false; ui.to = null; }, revote: () => ui.revote = true,
+    bet: () => act('bet', { to: v }), wish: () => { act('wish', { to: v }); toast('Escudo enviado'); }, gh: () => { ui.ghost = v; if (!GHOST[v].x) act('ghost', { c: v }); }, ght: () => act('ghost', { c: ui.ghost, t: v }),
+    sw: () => { ui.sw = ui.sw.includes(v) ? ui.sw.filter(x => x !== v) : [...ui.sw, v].slice(-2); }, swap: () => act('swap', { a: ui.sw[0], b: ui.sw[1] }), noswap: () => act('swap', {}),
+    tile: () => { if (S.phase === 'dinner' && mine() && v !== me.id && P(v)?.alive) { act('point', { to: v }); sfx.tap(); } }, mic: () => Call.toggle(), cam: () => Call.cam(), opt: () => { opt[v] = !opt[v]; LS(v, opt[v]); if (v === 'voz' && !opt.voz) try { speechSynthesis.cancel(); } catch {} }, quit: () => { if (!ui.sure) { ui.sure = true; return; } quit(); ui.code = ''; }
+  }; A[a]?.(); render();
+});
+render();
