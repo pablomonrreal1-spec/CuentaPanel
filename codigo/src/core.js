@@ -22,7 +22,7 @@ const Core = (() => {
   const freshKey = (S, k, n, keys, ok = () => true) => { const all = keys.all; return fresh(S, k, n, all.length, i => ok(all[i])).map(i => all[i]); };
 
   function room(code, me) {
-    return { v: 1, code, epoch: 1, seq: 0, hostId: me, owner: me, phase: 'lobby', t0: 0, t1: 0, paused: 0, day: 0, cfg: { pace: 'normal', bible: false }, scn: 'casona', players: [], seen: {}, used: {}, ack: [], rdy: {}, gone: {} };
+    return { v: 1, code, epoch: 1, seq: 0, k: 0, hostId: me, owner: me, phase: 'lobby', t0: 0, t1: 0, paused: 0, day: 0, cfg: { pace: 'normal', bible: false }, scn: 'casona', players: [], seen: {}, used: {}, ack: [], rdy: {}, gone: {} };
   }
   const blankDay = () => ({ room: {}, visit: {}, sec: {}, notes: [], nc: {}, eyes: {}, pt: {}, pts: {} });
 
@@ -296,10 +296,10 @@ const Core = (() => {
     const id = m.from, p = P(S, id), a = !!p?.alive, boss = id === S.owner || (id === S.hostId && !on(S.owner)), ph = S.phase, clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
     if (m.k === 'join') {
       let name = clean(m.name, 12) || 'Jugador'; const av = C.AVS.includes(m.av) ? m.av : C.AVS[0];
-      if (p) { if (p.name === name && p.av === av) return false; if (ph !== 'lobby') return false; }
+      if (p && p.pub !== m.pub) return false; if (p) { if (p.name === name && p.av === av) return false; if (ph !== 'lobby') return false; }
       else if (S.players.length >= 12 || (ph === 'lobby' && S.players.length >= MAXP)) return false;
       let base = name, i = 2; while (S.players.some(q => q.id !== id && plain(q.name) === plain(name))) name = base.slice(0, 10) + ' ' + i++;
-      if (p) { p.name = name; p.av = av; } else { S.players.push({ id, name, av, alive: ph === 'lobby', late: ph !== 'lobby' }); if (S.inbox) { S.inbox[id] = []; S.items[id] = []; S.pts[id] = 0; } } return true;
+      if (p) { p.name = name; p.av = av; } else { S.players.push({ id, name, av, pub: m.pub, alive: ph === 'lobby', late: ph !== 'lobby' }); if (S.inbox) { S.inbox[id] = []; S.items[id] = []; S.pts[id] = 0; } } return true;
     }
     if (!p) return false;
     const drop = x => { const q = P(S, x); if (!q) return false; const was = q.alive; S.gone[x] = q.name; S.players = S.players.filter(r => r.id !== x); if (S.owner === x) S.owner = (S.players.find(r => !r.bot && on(r.id)) || S.players.find(r => !r.bot) || S.players[0])?.id;
@@ -349,6 +349,42 @@ const Core = (() => {
     if (S.phase === 'game' && S.g?.teams) { const k = S.g.teams.find(g => g.includes(x)); return !py.alive || !!k?.includes(y); }
     const f = floor(S, t); if (f) return f.ids.includes(x); return true;
   }
-  return { room, apply, tick, alive, ghosts, P, nm, check, floor, canVote, targets, hears, revealLen, MINP, MAXP, preds };
+  /* ── Lo que puede ver cada quien ── */
+  const PUB = ['v', 'code', 'epoch', 'seq', 'k', 'hostId', 'owner', 'phase', 't0', 't1', 'paused', 'day', 'cfg', 'scn', 'players', 'ack', 'rdy', 'gone', 'quiz', 'pot', 'tied', 'ev', 'line', 'immune', 'din', 'say', 'gc'];
+  const END = ['holder', 'winner', 'chain', 'hist', 'pts'];
+  function pubView(S) {
+    const o = {}, end = S.phase === 'end'; for (const k of end ? [...PUB, ...END] : PUB) if (S[k] !== undefined) o[k] = S[k];
+    if (S.phase === 'open') o.winner = S.winner;
+    o.votes = S.ev === 'abierta' && ['vote', 'reveal'].includes(S.phase) ? S.votes : {};
+    if (S.d) { const dark = S.ev === 'apagon', r = {}; for (const i in S.d.room) r[i] = dark ? -2 : S.d.room[i]; o.d = { open: S.d.open, cap: S.d.cap, room: r, pt: S.d.pt, notes: S.d.notes.map(n => ({ tx: n.tx })) }; }
+    if (S.g) { const g = S.g, done = !!g.rank, a = {}; for (const i in g.ans) a[i] = done && g.id === 'unico' ? g.ans[i] : 1; o.g = { id: g.id, mode: g.mode, teams: g.teams, day: g.day, fin: g.fin, s: g.s, score: done ? g.score : Object.fromEntries(Object.keys(g.score).map(i => [i, 1])), ans: a, rank: g.rank, win: g.win, data: g.id === 'trato' || done ? null : g.data }; }
+    if (S.rv && S.phase === 'reveal') o.rv = { ...S.rv, list: S.rv.list.map(v => S.ev === 'abierta' || v.by === '👻' ? v : { ...v, by: null }) };
+    if (S.fin) o.fin = { rank: S.fin.rank, step: S.fin.step, log: S.fin.log, turn: S.fin.turn, ...(['open', 'end'].includes(S.phase) ? { open: S.fin.open } : {}) };
+    return o;
+  }
+  const own = (m, id) => m && m[id] !== undefined ? { [id]: m[id] } : {};
+  function privView(S, id) {
+    const o = { k: S.k, ep: S.epoch, holder: S.holder === id ? id : null, chk: S.mis?.[id] ? check(S, id) : false };
+    for (const k of ['mis', 'items', 'inbox', 'offer', 'votes', 'wish', 'bet', 'gv']) o[k] = own(S[k], id);
+    if (S.d) { const my = S.d.room[id], room = {}; if (S.ev === 'apagon' && my !== undefined) for (const i in S.d.room) if (S.d.room[i] === my) room[i] = my; o.d = { nc: own(S.d.nc, id), visit: own(S.d.visit, id), room }; }
+    if (S.g) o.g = { env: own(S.g.env, id), det: own(S.g.det, id), ans: own(S.g.ans, id) };
+    if (S.fin) o.from = S.fin.from === id ? id : null;
+    return o;
+  }
+  function compose(pub, pv) { // arma en cada celular su propia versión de la partida
+    const S = { ...pub, items: {}, inbox: {}, mis: {}, offer: {}, wish: {}, bet: {}, gv: {} };
+    for (const k of ['mis', 'items', 'inbox', 'offer', 'wish', 'bet', 'gv']) S[k] = pv[k] || {};
+    S.votes = { ...pub.votes, ...pv.votes }; S.chk = pv.chk; if (pub.phase !== 'end') S.holder = pv.holder;
+    if (pub.d) S.d = { ...pub.d, nc: pv.d?.nc || {}, visit: pv.d?.visit || {}, room: { ...pub.d.room, ...pv.d?.room } };
+    if (pub.g) S.g = { ...pub.g, env: pv.g?.env || {}, det: pv.g?.det || {}, ans: { ...pub.g.ans, ...pv.g?.ans } };
+    if (pub.fin) S.fin = { ...pub.fin, from: pv.from };
+    return S;
+  }
+  /* Llave de respaldo en partes: hacen falta varias personas para juntarla */
+  const mul = (a, b) => { let r = 0; while (b) { if (b & 1) r ^= a; a = a << 1 ^ (a & 128 ? 283 : 0); b >>= 1; } return r; }, inv = a => { let r = 1; for (let i = 0; i < 254; i++) r = mul(r, a); return r; };
+  function split(key, n, t) { const c = [key, ...Array.from({ length: t - 1 }, () => crypto.getRandomValues(new Uint8Array(key.length)))]; return Array.from({ length: n }, (_, i) => ({ x: i + 1, y: Array.from(key, (_, b) => c.reduceRight((s, q) => mul(s, i + 1) ^ q[b], 0)) })); }
+  function join(sh) { return Uint8Array.from(sh[0].y, (_, b) => sh.reduce((s, a) => s ^ mul(a.y[b], sh.reduce((p, z) => z === a ? p : mul(p, mul(z.x, inv(z.x ^ a.x))), 1)), 0)); }
+
+  return { pubView, privView, compose, split, join, room, apply, tick, alive, ghosts, P, nm, check, floor, canVote, targets, hears, revealLen, MINP, MAXP, preds };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

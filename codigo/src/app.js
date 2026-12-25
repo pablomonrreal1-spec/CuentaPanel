@@ -67,8 +67,8 @@ const Net = {
     this.upAt = Date.now();
     this.conns = BROKERS.map(full => {
       const user = (full.match(/\/\/(\w+)@/) || [])[1], c = mqtt.connect(full.replace(/\/\/\w+@/, '//'), { protocolVersion: 5, ...(user ? { username: user } : {}), clientId: 'qlt_' + rid(14), clean: true, keepalive: 20, reconnectPeriod: 1500, connectTimeout: 8000, queueQoSZero: false });
-      c.on('connect', () => { this.upAt = Date.now(); c.subscribe(['s', 'h', 'a', 'p', 'r'].map(t => this.top + t), { qos: 1 }, () => { if (engine()) push(false); raw('a', { k: 'sync', from: me.id }); ping(); }); });
-      c.on('message', async (topic, buf, pk) => { try { const u = new Uint8Array(buf), m = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, this.key, u.slice(12)))); if (!pk.retain) { if (this.seen.has(m._)) return; this.seen.add(m._); if (this.seen.size > 1200) this.seen = new Set([...this.seen].slice(-500)); } onMsg(topic.slice(-1), m, pk.retain); } catch {} });
+      c.on('connect', () => { this.upAt = Date.now(); c.subscribe(['s', 'h', 'a', 'p', 'r', 'v/' + me.id].map(t => this.top + t), { qos: 1 }, () => { if (engine()) push(false, true); raw('a', { k: 'sync', from: me.id }); ping(); }); });
+      c.on('message', async (topic, buf, pk) => { try { const u = new Uint8Array(buf), m = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, this.key, u.slice(12)))); if (!pk.retain) { if (this.seen.has(m._)) return; this.seen.add(m._); if (this.seen.size > 1200) this.seen = new Set([...this.seen].slice(-500)); } onMsg(topic.slice(this.top.length).split('/')[0], m, pk.retain); } catch {} });
       c.on('error', () => {}); return c;
     });
   },
@@ -76,6 +76,7 @@ const Net = {
     if (!this.key) return; const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, te.encode(JSON.stringify({ ...m, _: rid(12) })))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12);
     for (const k of this.conns) if (k.connected) k.publish(this.top + t, b, { qos, retain, properties: { messageExpiryInterval: retain ? 21600 : 20 } }, () => {});
   },
+  sub(t) { this.conns.forEach(c => c.subscribe(this.top + t, { qos: 1 })); },
   close() { this.conns.forEach(c => c.end(true)); this.conns = []; this.seen.clear(); this.key = null; }
 };
 const raw = (t, m, o) => Net.send(t, m, o);
@@ -89,29 +90,76 @@ const P = id => S?.players.find(p => p.id === id), boss = () => !!S && (S.owner 
 const scn = () => SCN.find(s => s.id === S?.scn) || SCN[0], nm = id => id === '👻' ? 'El palco' : Core.nm(S, id), mine = () => !!P(me.id)?.alive;
 const newer = (a, b) => !b || a.epoch > b.epoch || (a.epoch === b.epoch && (a.hostId === b.hostId ? a.seq > b.seq : a.hostId < b.hostId));
 function clock(m) { if (m.hostId === me.id) return; const o = m.now - Date.now(); if (offHost !== m.hostId) { offHost = m.hostId; off = o; } else off = Math.max(off - 2, o); }
-function onMsg(t, m, retained) {
-  if (t === 's') { if (!Array.isArray(m.players)) return; if (S && !newer(m, S)) { if (!retained && m.hostId === S.hostId && m.hostId !== me.id) lastHost = Date.now(); return; }
-    if (retained && !S && m.hostId === me.id && !joining) return; if (!retained && m.hostId !== me.id) clock(m); if (retained && offHost === null) clock({ hostId: '?', now: m.now }); lastHost = Date.now(); S = m; delete S._; if (joining) joining.found = true; changed(); }
-  else if (t === 'h') { if (m.hostId === me.id || (S && (m.epoch < S.epoch || (m.epoch === S.epoch && m.hostId !== S.hostId)))) return; clock(m); lastHost = Date.now(); if (!S || m.epoch > S.epoch || m.seq > S.seq) raw('a', { k: 'sync', from: me.id }, { qos: 0 }); }
+
+/* ───────── Secretos: cada celular tiene su llave y recibe solo lo suyo ───────── */
+const b64 = u => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); }, unb = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), EC = { name: 'ECDH', namedCurve: 'P-256' };
+const Safe = {
+  priv: null, pub: '', keys: {}, pins: {}, lastPub: null, lastPv: null, share: null, bk: null, sent: {}, rec: null, away: 0, tookAt: 0,
+  reset() { Object.assign(this, { pins: {}, lastPub: null, lastPv: null, share: null, bk: null, sent: {}, rec: null, tookAt: 0 }); },
+  async load(j) { if (j) try { this.priv = await crypto.subtle.importKey('jwk', j.d, EC, false, ['deriveKey']); this.pub = j.p; return j; } catch {} const k = await crypto.subtle.generateKey(EC, true, ['deriveKey']), n = { d: await crypto.subtle.exportKey('jwk', k.privateKey), p: b64(new Uint8Array(await crypto.subtle.exportKey('raw', k.publicKey))) }; this.priv = k.privateKey; this.pub = n.p; return n; },
+  key(pub) { return this.keys[pub] ||= crypto.subtle.importKey('raw', unb(pub), EC, false, []).then(k => crypto.subtle.deriveKey({ name: 'ECDH', public: k }, this.priv, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])); },
+  async lock(k, o, pad = 0) { let t = JSON.stringify(o); if (pad) t = t.padEnd(Math.ceil((te.encode(t).length + 1) / pad) * pad - (te.encode(t).length - t.length)); const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, te.encode(t))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); return b64(b); },
+  async open(k, z) { const u = unb(z); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, k, u.slice(12)))); },
+  async tell(id, o) { const p = this.pins[id] || P(id)?.pub; if (p) { const z = await this.lock(await this.key(p), o, 512); raw('a', { k: 'x', from: me.id, to: id, z }); } },
+  pin(pl) { for (const p of pl) if (p.pub && this.pins[p.id] && this.pins[p.id] !== p.pub) return false; pl.forEach(p => { if (p.pub) this.pins[p.id] = p.pub; }); return true; },
+  mix() { const a = this.lastPub, b = this.lastPv; if (!a || !b || a.k !== b.k || a.epoch !== b.ep || engine()) return; S = Core.compose(a, b); changed(); },
+  /* Quien coordina reparte: una parte pública y un sobre cifrado por persona */
+  async deal(all) {
+    const F = S, hs = F.players.filter(p => !p.bot && p.id !== me.id && p.pub), sig = hs.map(p => p.id).sort().join();
+    if (!this.bk || this.bk.sig !== sig) { const raw32 = crypto.getRandomValues(new Uint8Array(32)), t = hs.length < 2 ? 1 : Math.max(2, Math.ceil(hs.length / 2)), sh = hs.length ? Core.split(raw32, hs.length, t) : [], bk = this.bk = { sig, v: rid(6), t, sh: {}, at: 0, seq: -1, key: null }; hs.forEach((p, i) => bk.sh[p.id] = { v: bk.v, t, ...sh[i] }); bk.key = await crypto.subtle.importKey('raw', raw32, 'AES-GCM', false, ['encrypt']); }
+    const o = Core.pubView(F); o.now = nowS(); raw('s', o, { retain: true });
+    for (const p of hs) { const v = { ...Core.privView(F, p.id), sh: this.bk.sh[p.id] }, j = JSON.stringify(v); if (!all && this.sent[p.id] === j) continue; this.sent[p.id] = j; this.lock(await this.key(p.pub), v, 3072).then(z => raw('v/' + p.id, { from: me.id, z }, { retain: true })); }
+    this.backup();
+  },
+  async backup() { const b = this.bk; if (!engine() || !b?.key) return; const solo = !b.sig || S.phase === 'lobby'; SS('solo', solo ? S : null); if (!b.sig || b.seq === S.seq || (Date.now() - b.at < 2500 && b.k === S.k)) return; b.at = Date.now(); b.seq = S.seq; b.k = S.k; raw('b', { v: b.v, z: await this.lock(b.key, S) }, { retain: true }); },
+  /* Si el celular que coordina desaparece, los demás juntan sus partes para seguir */
+  recover() { if (!this.share) return; if (!this.rec || this.rec.v !== this.share.v) { this.rec = { v: this.share.v, sh: { [this.share.x]: this.share }, z: null, at: 0 }; Net.sub('b'); } if (Date.now() - this.rec.at > 2000) { this.rec.at = Date.now(); raw('a', { k: 'rec', from: me.id, v: this.rec.v }); } this.tryTake(); },
+  async tryTake() { const r = this.rec, l = r && Object.values(r.sh); if (!r?.z || r.busy || l.length < this.share.t) return; r.busy = true; try { const k = await crypto.subtle.importKey('raw', Core.join(l.slice(0, this.share.t)), 'AES-GCM', false, ['decrypt']), F = await this.open(k, r.z); if (Date.now() - lastHost > 7000) this.become(F, S.epoch); } catch { r.busy = false; r.sh = { [this.share.x]: this.share }; } },
+  become(F, ep) { this.rec = null; this.bk = null; this.sent = {}; F.epoch = Math.max(F.epoch, ep) + 1; F.hostId = me.id; F.seq = Math.max(F.seq, S?.seq || 0) + 5; if (F.lastT) F.lastT = nowS(); F.players.forEach(p => { if (p.pub) this.pins[p.id] = p.pub; }); S = F; lastHost = this.tookAt = Date.now(); holdUntil = 0; push(true, true); }
+};
+async function onMsg(t, m, retained) {
+  if (!S && !joining) return;
+  if (t === 's') {
+    if (!Array.isArray(m.players)) return; if (joining) joining.found = true; const cur = engine() ? S : Safe.lastPub, now = Date.now();
+    if (cur && !newer(m, cur)) { if (!retained && m.hostId === cur.hostId && m.hostId !== me.id) lastHost = now; return; }
+    if (cur && m.hostId !== cur.hostId && !retained) { // nadie puede quitarle el mando a quien sí está presente
+      if (engine()) { const others = S.players.some(p => !p.bot && p.id !== me.id && now - (seenAt[p.id] || 0) < 8000); if (!(now - Safe.away < 60000 || (m.epoch === S.epoch && now - Safe.tookAt < 15000) || !others)) return; }
+      else if (now - lastHost < 6000 && Safe.heir !== m.hostId) return; }
+    if (!Safe.pin(m.players)) return; if (!retained && m.hostId !== me.id) clock(m); if (retained && offHost === null) clock({ hostId: '?', now: m.now }); if (m.hostId !== me.id) lastHost = now; else if (!engine()) { Safe.lastPub = m; return; }
+    if (engine()) { S = Core.compose(Core.pubView(S), Core.privView(S, me.id)); S.hostId = m.hostId; } Safe.lastPub = m; Safe.rec = null; Safe.mix(); }
+  else if (t === 'v') { const h = Safe.pins[m.from]; if (!h || m.from === me.id || engine()) return; try { const v = await Safe.open(await Safe.key(h), m.z); if (Safe.lastPv && v.ep < Safe.lastPv.ep) return; Safe.lastPv = v; Safe.share = v.sh; Safe.mix(); } catch {} }
+  else if (t === 'b') { const r = Safe.rec; if (r && m.v === r.v) { r.z = m.z; Safe.tryTake(); } }
+  else if (t === 'h') { const c = engine() ? S : Safe.lastPub; if (m.hostId === me.id || (c && (m.epoch < c.epoch || (m.epoch === c.epoch && m.hostId !== c.hostId)))) return; if (c && m.hostId !== c.hostId) return raw('a', { k: 'sync', from: me.id }, { qos: 0 }); clock(m); lastHost = Date.now(); if (!S || m.epoch > S.epoch || m.seq > S.seq) raw('a', { k: 'sync', from: me.id }, { qos: 0 }); }
   else if (t === 'p') { seenAt[m.id] = Date.now(); if (m.e) { if (m.id !== me.id && EMO.includes(m.e)) fly(m.e, nm(m.id)); return; } live[m.id] = m; }
   else if (t === 'r') { if (m.to === me.id && m.from !== me.id) Call.hear(m); }
-  else if (t === 'a' && m.from !== me.id) { seenAt[m.from] = Date.now(); if (engine() && Date.now() > holdUntil) take(m); }
+  else if (t === 'a' && m.from !== me.id) {
+    seenAt[m.from] = Date.now();
+    if (m.k === 'rec') { if (!engine() && Safe.share?.v === m.v && P(m.from) && Date.now() - lastHost > 7000) Safe.tell(m.from, { k: 'shr', sh: Safe.share }); return; }
+    if (m.k === 'x') { if (m.to !== me.id || !P(m.from)) return; let o; try { o = await Safe.open(await Safe.key(Safe.pins[m.from] || P(m.from).pub), m.z); } catch { return; }
+      if (o.k === 'shr') { const r = Safe.rec; if (r && o.sh.v === r.v) { r.sh[o.sh.x] = o.sh; Safe.tryTake(); } return; }
+      if (o.k === 'hand') { if (m.from === S.hostId && !engine()) Safe.become(o.S, S.epoch); return; }
+      if (o.k === 'heir') { if (m.from === S.hostId) { Safe.heir = o.id; } return; }
+      if (engine() && Date.now() > holdUntil) take({ ...o, from: m.from }); return; }
+    if (engine() && Date.now() > holdUntil) { if (m.k === 'sync') { delete Safe.sent[m.from]; push(false); } else if (m.k === 'join' && typeof m.pub === 'string' && m.pub.length < 120) { delete Safe.sent[m.from]; take(m); } }
+  }
 }
-function take(m) { if (m.k === 'sync') return push(false); if (m._a && S.ack.includes(m._a)) return push(false); const ch = Core.apply(S, m, nowS(), online); if (m._a) { S.ack.push(m._a); S.ack = S.ack.slice(-50); } if (ch || m._a) push(ch); }
-function act(k, d = {}) { const m = { k, from: me.id, r: S?.k, _a: rid(8), ...d }; if (engine()) take(m); else { outbox.push({ m, at: Date.now(), last: Date.now() }); raw('a', m); } }
-function push(bump = true) { if (bump) S.seq++; if (bump) changed(); if (!pushT) pushT = setTimeout(() => { pushT = 0; if (!engine()) return; S.now = nowS(); raw('s', S, { retain: true }); lastHb = Date.now(); }, 90); }
+function take(m) { if (m._a && S.ack.includes(m._a)) return push(false); const ch = Core.apply(S, m, nowS(), online); if (m._a) { S.ack.push(m._a); S.ack = S.ack.slice(-50); } if (m.k === 'join') Safe.pin(S.players); push(ch); }
+function act(k, d = {}) { const m = { k, from: me.id, r: S?.k, _a: rid(8), ...d }; if (engine()) take(m); else { outbox.push({ m, at: Date.now(), last: Date.now() }); Safe.tell(S.hostId, m); } }
+let pushAll = false;
+function push(bump = true, all = false) { if (bump) S.seq++; if (all) pushAll = true; if (bump) changed(); if (!pushT) pushT = setTimeout(() => { pushT = 0; if (!engine()) return; const a = pushAll; pushAll = false; Safe.deal(a); lastHb = Date.now(); }, 90); }
 const ping = () => { if (P(me.id)) raw('p', { id: me.id, s: Call.on ? Call.sid : 0, m: Call.muted || !Call.at ? 1 : 0, c: Call.vt ? 1 : 0 }, { qos: 0 }); };
 
 function tick() {
   const t = Date.now(), gap = t - lastTick; lastTick = t;
-  if (gap > 4000) { lastHost = t; if (engine()) holdUntil = t + 3000; Net.conns.forEach(c => { if (!c.connected) try { c.reconnect(); } catch {} }); if (S || joining) raw('a', { k: 'sync', from: me.id }, { qos: 0 }); }
-  if (joining && !S?.players.some(p => p.id === me.id)) { if (t - lastJoin > 1700) { lastJoin = t; if (Net.up) { raw('a', { k: 'join', from: me.id, name: me.name, av: me.av }); joining.n++; } if (joining.n > 7) { const f = joining.found, c = joining.code; quit(true); toast(f ? 'La sala está llena.' : `No encontré la sala ${c}. Revisa las letras.`); } else if (t - joining.at > 22000 && !Net.up) { quit(true); toast('No hay conexión con la sala. Revisa tu internet.'); } } }
+  if (gap > 4000 || (engine() && !Net.up)) Safe.away = t; if (gap > 4000) { lastHost = t; if (engine()) holdUntil = t + 3000; Net.conns.forEach(c => { if (!c.connected) try { c.reconnect(); } catch {} }); if (S || joining) raw('a', { k: 'sync', from: me.id }, { qos: 0 }); }
+  if (joining && !S?.players.some(p => p.id === me.id)) { if (t - lastJoin > 1700) { lastJoin = t; if (Net.up) { raw('a', { k: 'join', from: me.id, name: me.name, av: me.av, pub: Safe.pub }); joining.n++; } if (joining.n > (joining.found ? 26 : 7)) { const f = joining.found, c = joining.code; quit(true); toast(f ? 'No se pudo entrar: la sala está llena o se cerró.' : `No encontré la sala ${c}. Revisa las letras.`); } else if (t - joining.at > 22000 && !Net.up) { quit(true); toast('No hay conexión con la sala. Revisa tu internet.'); } } }
   if (!S) return;
   const bad = !Net.up && t - Net.upAt > 9000; if ($('#net').hidden === bad) $('#net').hidden = !bad;
   if (t - lastPing > 2500) { lastPing = t; ping(); }
-  outbox = outbox.filter(o => !S.ack.includes(o.m._a) && t - o.at < 12000); for (const o of outbox) if (t - o.last > 1500) { o.last = t; raw('a', o.m); }
-  if (engine()) { if (t > holdUntil) { if (Core.tick(S, nowS(), online)) push(); if (t - lastHb > 2000) { lastHb = t; raw('h', { epoch: S.epoch, seq: S.seq, hostId: me.id, now: nowS() }, { qos: 0 }); } } }
-  else if (P(me.id) && Net.up && t - Net.upAt > 4000) { const r = S.players.filter(p => !p.bot && p.id !== S.hostId && online(p.id)).findIndex(p => p.id === me.id); if (t - lastHost > 9000 + r * 3000) { S.epoch++; S.hostId = me.id; lastHost = t; if (S.lastT) S.lastT = nowS(); push(); } }
+  outbox = outbox.filter(o => !S.ack.includes(o.m._a) && t - o.at < 12000); for (const o of outbox) if (t - o.last > 1500) { o.last = t; Safe.tell(S.hostId, o.m); }
+  if (engine()) { if (t > holdUntil) { if (Core.tick(S, nowS(), online)) push(); else Safe.backup(); if (t - lastHb > 2000) { lastHb = t; raw('h', { epoch: S.epoch, seq: S.seq, hostId: me.id, now: nowS() }, { qos: 0 }); } } }
+  else if (P(me.id) && Net.up && t - Net.upAt > 4000) { const r = S.players.filter(p => !p.bot && p.id !== S.hostId && online(p.id)).findIndex(p => p.id === me.id); if (t - lastHost > 9000 + r * 3000) Safe.recover(); }
+  if (!engine() && Safe.lastPub && Safe.lastPub.k !== Safe.lastPv?.k && t - (Safe.ask || 0) > 2000) { Safe.ask = t; raw('a', { k: 'sync', from: me.id }); }
   Call.tick(); music(); frame();
 }
 setInterval(tick, 250);
@@ -152,17 +200,19 @@ const Call = {
 /* ───────── Entrar y salir ───────── */
 const chan = 'BroadcastChannel' in window ? new BroadcastChannel('qlt') : null; let probing = null, claimed = false;
 if (chan) chan.onmessage = e => { if (e.data.q && e.data.q === me.id) chan.postMessage({ used: me.id }); if (e.data.used && e.data.used === probing) claimed = true; };
-async function identity() { if (me.id) return; let id = SS('id'); if (!id) { id = LS('id'); if (id && chan) { probing = id; chan.postMessage({ q: id }); await new Promise(r => setTimeout(r, 180)); probing = null; if (claimed) id = null; } } me.id = id || rid(); SS('id', me.id); if (!claimed) LS('id', me.id); }
+async function identity() { if (me.id) return; let id = SS('id'); if (!id) { id = LS('id'); if (id && chan) { probing = id; chan.postMessage({ q: id }); await new Promise(r => setTimeout(r, 180)); probing = null; if (claimed) id = null; } } const old = !!id && id === LS('id'); me.id = id || rid(); const k = await Safe.load(SS('key') || (old ? LS('key') : null)); SS('id', me.id); SS('key', k); if (!claimed) { LS('id', me.id); LS('key', k); } }
 const saveMe = () => { me.name = (ui.name ?? me.name).trim().slice(0, 12); if (!me.name) { toast('Escribe tu nombre primero'); $('#name')?.focus(); return false; } LS('name', me.name); LS('av', me.av); return true; };
 async function enter(code, create) {
   if (!saveMe()) return; code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!create && code.length !== 5) return toast('El código tiene 5 letras');
   if (!crypto.subtle) return toast('Abre el enlace con https para poder jugar.');
-  audioOn(); ui.busy = true; render(); await identity(); Call.start(); seenAt = {}; live = {}; off = 0; offHost = null; outbox = [];
-  if (create) { code = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[b % 24]).join(''); S = Core.room(code, me.id); S.seen = LS('seen') || {}; Core.apply(S, { k: 'join', from: me.id, name: me.name, av: me.av }, nowS()); }
-  else joining = { code, n: 0, at: Date.now(), found: false }; lastJoin = 0; lastHost = Date.now(); wasIn = !!create;
+  audioOn(); ui.busy = true; render(); await identity(); Call.start(); Safe.reset(); seenAt = {}; live = {}; off = 0; offHost = null; outbox = [];
+  if (create) { code = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[b % 24]).join(''); S = Core.room(code, me.id); S.seen = LS('seen') || {}; Core.apply(S, { k: 'join', from: me.id, name: me.name, av: me.av, pub: Safe.pub }, nowS()); }
+  else if (SS('solo')?.code === code && SS('solo').hostId === me.id) { S = SS('solo'); S.epoch++; create = true; } else joining = { code, n: 0, at: Date.now(), found: false }; lastJoin = 0; lastHost = Date.now(); wasIn = !!create;
   SS('code', code); history.replaceState(null, '', location.pathname + location.search + '#' + code); await Net.open(code); ui.busy = false; if (create) push(); wake(); changed();
 }
-function quit(silent) { if (S && P(me.id) && !silent) act('leave'); const N = Net.conns.slice(); setTimeout(() => N.forEach(c => c.end(true)), 600); Net.conns = []; Net.key = silent ? null : Net.key; Call.stop(); S = null; joining = null; outbox = []; wasIn = false; SS('code', null); history.replaceState(null, '', location.pathname + location.search); ui.sheet = null; ui.busy = false; try { speechSynthesis.cancel(); } catch {} theme(); changed(); }
+function quit(silent) {
+  if (S && P(me.id) && !silent) { if (engine()) { const F = S, h = F.players.find(p => !p.bot && p.id !== me.id && online(p.id)); if (h) { F.players.filter(p => !p.bot && ![me.id, h.id].includes(p.id)).forEach(p => Safe.tell(p.id, { k: 'heir', id: h.id })); Core.apply(F, { k: 'leave', from: me.id }, nowS(), online); Safe.tell(h.id, { k: 'hand', S: F }); } } else act('leave'); }
+  SS('solo', null); const N = Net.conns; setTimeout(() => { N.forEach(c => c.end(true)); if (Net.conns === N) { Net.conns = []; Net.key = null; } }, silent ? 0 : 900); Call.stop(); S = null; joining = null; outbox = []; wasIn = false; SS('code', null); history.replaceState(null, '', location.pathname + location.search); ui.sheet = null; ui.busy = false; try { speechSynthesis.cancel(); } catch {} theme(); changed(); }
 
 /* ───────── Interfaz ───────── */
 const ui = { sheet: null, name: null, code: (location.hash.slice(1) || SS('code') || '').toUpperCase(), q: {}, note: '', why: null, to: null, veto: false, sw: [], ghost: null, held: false, seenBox: 0, inboxN: 0, lineK: 0 };
@@ -170,11 +220,12 @@ const G = { cur: 0 };
 const btn = (a, t, c = '', x = '') => `<button class="btn ${c}" data-a="${a}" ${x}>${t}</button>`;
 const lead = (t, d) => `<div><h2>${t}</h2>${d ? `<p class="mu" style="margin-top:6px">${d}</p>` : ''}</div>`;
 const LID = (rich, op, cls = '') => `<svg class="box ${op ? 'op' : ''} ${cls}" viewBox="0 0 200 170" role="img" aria-label="${op ? (rich ? 'Caja con el millón' : 'Caja vacía') : 'Caja cerrada'}"><rect x="20" y="76" width="160" height="16" fill="#1c0f08"/><g class="in">${rich ? '<g fill="#8fd39a" stroke="#1d5a33" stroke-width="2.5"><rect x="38" y="46" width="58" height="34" rx="3" transform="rotate(-9 67 63)"/><rect x="104" y="44" width="58" height="34" rx="3" transform="rotate(8 133 61)"/><rect x="70" y="36" width="60" height="42" rx="3"/><circle cx="100" cy="57" r="9" fill="none"/></g><path d="M100 4v18M52 14l9 15M148 14l-9 15" stroke="#e9b44c" stroke-width="5" stroke-linecap="round"/>' : '<path d="M80 60q10-18 22-4t20-6" fill="none" stroke="#c3cdbf" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 8"/>'}</g><rect x="14" y="84" width="172" height="78" rx="7" fill="#7a3b1e"/><path d="M14 104h172M14 142h172" stroke="#e9b44c" stroke-width="5"/><rect x="86" y="92" width="28" height="30" rx="4" fill="#e9b44c"/><circle cx="100" cy="104" r="4.5" fill="#2a1c12"/><path d="M98 105h4l2 11h-8z" fill="#2a1c12"/><g class="lid"><path d="M14 86V62q0-22 22-22h128q22 0 22 22v24z" fill="#8f4826"/><path d="M14 74h172" stroke="#e9b44c" stroke-width="5"/></g></svg>`;
+const LOGO = `<svg class="logo" viewBox="16 24 208 184" aria-hidden="true">/*EMBLEMA*/</svg>`;
 function theme() { const s = S && S.phase !== 'lobby' ? scn() : SCN[0], r = document.documentElement.style; r.setProperty('--bg', s.bg); r.setProperty('--pn', s.pn); r.setProperty('--ac', s.ac); r.setProperty('--hi', s.hi); $('meta[name=theme-color]').content = s.bg; }
 
 const V = {
   home() {
-    return `<div class="c" style="padding-top:22px">${LID(true, true)}<h1 style="margin-top:14px">¿Quién lo tiene?</h1><p class="mu" style="margin-top:10px">Una caja trae un millón. Quien la tenga debe mentir hasta el final. Los demás tienen que descubrirlo.</p></div>
+    return `<div class="c" style="padding-top:22px">${LOGO}<h1 style="margin-top:12px">¿Quién lo tiene?</h1><p class="mu" style="margin-top:10px">Una caja trae un millón. Quien la tenga debe mentir hasta el final. Los demás tienen que descubrirlo.</p></div>
     <div class="pn"><label class="sm" for="name">Tu nombre</label><input type="text" id="name" data-i="name" maxlength="12" autocomplete="off" value="${esc(ui.name ?? me.name)}" placeholder="Como te conocen todos"><div class="chips" role="group" aria-label="Elige tu figura">${AVS.map(a => `<button class="chip ${a === me.av ? 'on' : ''}" data-a="av" data-v="${a}" style="font-size:23px;padding:6px 10px" aria-label="Figura ${a}">${a}</button>`).join('')}</div></div>
     ${ui.code ? btn('join', ui.busy ? 'Entrando…' : 'Entrar a la sala ' + esc(ui.code), '', ui.busy ? 'disabled' : '') + btn('clear', 'Usar otro código', 'alt s') : `${btn('create', ui.busy ? 'Creando…' : 'Crear una sala', '', ui.busy ? 'disabled' : '')}<div class="row"><div class="g"><input type="text" data-i="ty" aria-label="Código de la sala" placeholder="Código de 5 letras" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(ui.ty || '')}"></div><button class="btn alt" style="width:auto" data-a="join2">Entrar</button></div>`}
     ${btn('rules', 'Cómo se juega', 'alt s')}<p class="mu sm c">De 4 a 8 jugadores. Al entrar, tu navegador te pedirá permiso para usar el micrófono.</p>`;
@@ -252,6 +303,7 @@ const V = {
 const wait = (t, d) => `<div class="pn c"><h3>${t}</h3><p class="mu">${d}</p></div>`;
 const wait2 = () => { const a = Core.alive(S).filter(i => !S.rdy[i] && !P(i).bot && online(i)); return wait('Listo', a.length ? 'Faltan: ' + a.map(i => esc(nm(i))).join(', ') : 'Un momento…'); };
 const dur = (n, p) => { const d = Math.max(1, n - 3), m = { rapida: .8, normal: 1, larga: 1.25 }[p]; return Math.round((5 + d * 8.6) * m); };
+const chk = () => engine() ? Core.check(S, me.id) : S.chk;
 function secret() { const m = S.mis[me.id]; if (!m) return ''; return `<div class="pap"><h3>${m.big ? 'Misión del millonario' : m.prize ? 'Encargo con premio' : 'Encargo secreto'}</h3><p class="mark">${esc(m.tx)}</p><p class="mu sm">${m.auto ? 'El juego revisa solo si la cumpliste.' : 'Marca «Lo logré» en tu bolsillo. Va tu palabra de honor.'} Tienes hasta que termine la cena. ${m.big ? 'Si la cumples eliges una ventaja. Si fallas, la siguiente pista será más precisa.' : m.prize ? 'Si la cumples eliges una ventaja.' : 'Vale puntos de astucia.'}</p></div>`; }
 function items(pk) { return pk.map((i, k) => `<div class="li"><span>${ITEMS[i].em}</span><div class="g"><b>${ITEMS[i].n}</b><p class="mu sm">${ITEMS[i].t}</p>${i === 'veto' && ui.veto ? `<div class="chips" style="margin-top:6px">${Core.alive(S).filter(x => x !== me.id).map(x => `<button class="btn dk s" style="width:auto" data-a="use" data-v="veto" data-t="${x}">${esc(nm(x))}</button>`).join('')}</div>` : ''}</div>${['escudo', 'doble', 'veto', 'espia'].includes(i) && S.phase !== 'vote' ? '<span class="mu sm">En la<br>votación</span>' : i === 'veto' ? `<button class="btn dk s" style="width:auto" data-a="veto">Usar</button>` : `<button class="btn dk s" style="width:auto" data-a="use" data-v="${i}">Usar</button>`}</div>`).join(''); }
 const noteLeft = () => (S.ev === 'cartero' ? 3 : 1) - (S.d.nc[me.id] || 0);
@@ -275,7 +327,7 @@ const RULES = [['🎯 El objetivo', 'Una caja trae un millón. Quien la tiene es
 const SHEET = {
   rules: () => `<h2>Cómo se juega</h2>${RULES.map(([t, d]) => `<div class="pn"><h3>${t}</h3><p>${d}</p></div>`).join('')}`,
   menu: () => `<h2>Opciones</h2>${boss() && !['lobby', 'end'].includes(S.phase) ? `<div class="pn"><h3>Control del anfitrión</h3>${btn('pause', S.paused ? 'Reanudar' : 'Pausar la partida', 's')}${btn('more', 'Dar 30 segundos más', 'alt s')}${btn('next', 'Terminar esta fase', 'alt s')}</div>` : ''}<div class="pn"><h3>Sonido</h3>${[['mus', 'Música'], ['sfx', 'Efectos'], ['voz', 'Voz del mayordomo']].map(([k, t]) => `<div class="row"><span class="g">${t}</span><button class="chip ${opt[k] ? 'on' : ''}" data-a="opt" data-v="${k}" aria-pressed="${opt[k]}">${opt[k] ? 'Encendida' : 'Apagada'}</button></div>`).join('').replace('Efectos</span>', 'Efectos</span>')}</div><div class="pn"><h3>Conexión de voz</h3>${S.players.filter(p => !p.bot && p.id !== me.id).map(p => `<div class="row"><span class="g">${esc(p.name)}</span><span class="mu sm">${!online(p.id) ? 'Sin conexión' : Call.peers[p.id]?.st === 'ok' ? 'Conectado' : Call.peers[p.id]?.st === 'bad' ? 'Su red no permite la llamada' : 'Conectando…'}</span>${boss() && !['lobby'].includes(S.phase) ? `<button class="chip" data-a="kick" data-v="${p.id}">Retirar</button>` : ''}</div>`).join('') || '<p class="mu">Todavía no hay nadie más en la llamada.</p>'}</div>${btn('rules', 'Cómo se juega', 'alt s')}${btn('quit', ui.sure ? 'Toca otra vez para salir' : 'Salir de la partida', 'alt s')}`,
-  bol: () => { const pk = S.items[me.id] || [], m = S.mis[me.id], inb = (S.inbox[me.id] || []).slice().reverse(), rich = S.holder === me.id, a = mine(); return `<h2>Tu bolsillo</h2>${a && !S.fin ? `<button class="pap hold" data-hold="peek" style="border:0;font:inherit"><b class="c mark">${ui.held ? (rich ? `📦 Tienes ${money(S.pot)}` : '📦 Tu caja está vacía') : '📦 Mantén presionado para ver tu caja'}</b></button>` : ''}${a && m && S.day && !S.fin ? secret() + (m.auto ? `<p class="${Core.check(S, me.id) ? 'ac' : 'mu'}">${Core.check(S, me.id) ? '✅ Va cumplida' : 'Todavía no se cumple.'}</p>` : ['dawn', 'game', 'gres', 'talk', 'dinner'].includes(S.phase) ? btn('claim', m.claim ? '✅ Lo logré (tocar para quitar)' : 'Lo logré', m.claim ? 's' : 'alt s') : '') : ''}${a && pk.length ? `<div class="pap"><h3>Ventajas</h3>${items(pk)}</div>` : ''}<h3>Tu libreta</h3>${inb.length ? inb.map(x => `<div class="pn li"><span>${x.em}</span><p class="g">${esc(x.tx)} <span class="mu sm">Día ${x.d}</span></p></div>`).join('') : '<p class="mu">Aquí se guardan las pistas y los mensajes que solo tú recibes.</p>'}`; },
+  bol: () => { const pk = S.items[me.id] || [], m = S.mis[me.id], inb = (S.inbox[me.id] || []).slice().reverse(), rich = S.holder === me.id, a = mine(); return `<h2>Tu bolsillo</h2>${a && !S.fin ? `<button class="pap hold" data-hold="peek" style="border:0;font:inherit"><b class="c mark">${ui.held ? (rich ? `📦 Tienes ${money(S.pot)}` : '📦 Tu caja está vacía') : '📦 Mantén presionado para ver tu caja'}</b></button>` : ''}${a && m && S.day && !S.fin ? secret() + (m.auto ? `<p class="${chk() ? 'ac' : 'mu'}">${chk() ? '✅ Va cumplida' : 'Todavía no se cumple.'}</p>` : ['dawn', 'game', 'gres', 'talk', 'dinner'].includes(S.phase) ? btn('claim', m.claim ? '✅ Lo logré (tocar para quitar)' : 'Lo logré', m.claim ? 's' : 'alt s') : '') : ''}${a && pk.length ? `<div class="pap"><h3>Ventajas</h3>${items(pk)}</div>` : ''}<h3>Tu libreta</h3>${inb.length ? inb.map(x => `<div class="pn li"><span>${x.em}</span><p class="g">${esc(x.tx)} <span class="mu sm">Día ${x.d}</span></p></div>`).join('') : '<p class="mu">Aquí se guardan las pistas y los mensajes que solo tú recibes.</p>'}`; },
   note: () => `<h2>Nota anónima</h2><p class="mu">Todos la leerán y nadie sabrá que fue tuya. Te ${noteLeft() === 1 ? 'queda 1' : 'quedan ' + noteLeft()} hoy.</p><input type="text" data-i="note" maxlength="110" aria-label="Texto de la nota" placeholder="Escribe algo…" value="${esc(ui.note)}"><div class="chips">${ui.sug.map(n => `<button class="chip" style="text-align:left;background:var(--pn)" data-a="sug" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>${btn('sendnote', 'Dejarla en el tablero')}`
 };
 function qr(u) { try { const q = qrcode(0, 'M'); q.addData(u); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { return ''; } }
@@ -285,7 +337,7 @@ const setH = (el, h) => { const f = document.activeElement, i = f?.dataset?.i, a
 const strip = h => h.replace(/ value="[^"]*"/g, '');
 function render() {
   const inn = !!S && !!P(me.id), ph = !inn ? 'home' : S.phase, gm = ['game', 'fgame'].includes(ph);
-  if (gm) gameView(); else { if (gameK >= 0) { stopGame(); htmlA = ''; } let h; if (joining && !inn && ph === 'home') h = `<div class="c" style="padding-top:60px">${LID(false, false, 'shake')}<h2>Entrando a la sala ${esc(joining.code)}…</h2></div>${btn('cancel', 'Cancelar', 'alt s')}`; else h = V[ph](); if (strip(h) !== strip(htmlA)) { setH(app, h); } htmlA = h; }
+  if (gm) gameView(); else { if (gameK >= 0) { stopGame(); htmlA = ''; } let h; if (joining && !inn && ph === 'home') h = `<div class="c" style="padding-top:60px">${LOGO}<h2>Entrando a la sala ${esc(joining.code)}…</h2></div>${btn('cancel', 'Cancelar', 'alt s')}`; else h = V[ph](); if (strip(h) !== strip(htmlA)) { setH(app, h); } htmlA = h; }
   const sh = $('#sheet'), s = ui.sheet && (inn || ui.sheet === 'rules') ? `<div class="row"><div class="g"></div><button class="ico" data-a="close" aria-label="Cerrar">✕</button></div>` + SHEET[ui.sheet]() : ''; if (strip(s) !== strip(htmlS)) { if (sh.hidden !== !s) sh.hidden = !s; setH(sh.firstElementChild, s); if (!htmlS) sh.firstElementChild.scrollTop = 0; } htmlS = s;
   $('#hud').hidden = !inn; if (inn) { const t = S.phase === 'lobby' ? '<b>¿Quién lo tiene?</b>Sala de espera' : `<b>${esc(scn().n)}</b>${S.phase === 'end' ? 'Fin de la partida' : S.day ? `Día ${S.day}. En juego: ${money(S.pot)}` : 'Primera noche'}`; if ($('#ttl').innerHTML !== t) $('#ttl').innerHTML = t; }
   table(); bar();
@@ -341,9 +393,9 @@ function frame() {
 }
 function changed() {
   if (S && P(me.id)) { if (joining) { joining = null; sfx.join(); } wasIn = true; } else if (S && wasIn && !joining) { quit(true); return toast('Saliste de la partida.'); }
-  if (S && S.k !== lastK && P(me.id)) { const first = !lastK, ph = S.phase; lastK = S.k; Object.assign(ui, { q: ph === 'quiz' ? {} : ui.q, to: null, why: null, veto: false, sw: [], ghost: null, held: false, revote: false }); revN = -1; lastLow = -1; theme(); scrollTo({ top: 0 }); if (ui.sheet && ui.sheet !== 'rules') ui.sheet = null; if (ph === 'quiz') { ui.inboxN = 0; LS('seen', S.seen); }
+  if (S && S.k !== lastK && P(me.id)) { const first = !lastK, ph = S.phase; lastK = S.k; Object.assign(ui, { q: ph === 'quiz' ? {} : ui.q, to: null, why: null, veto: false, sw: [], ghost: null, held: false, revote: false }); revN = -1; lastLow = -1; theme(); scrollTo({ top: 0 }); if (ui.sheet && ui.sheet !== 'rules') ui.sheet = null; if (ph === 'quiz') { ui.inboxN = 0; if (S.seen) LS('seen', S.seen); }
     if (ph !== 'lobby') { ({ box: sfx.door, dawn: sfx.gong, gres: sfx.good, talk: sfx.door, dinner: sfx.gong, vote: sfx.gong, swap: sfx.gong }[ph] || sfx.paper)(); let l = S.line; if (ph === 'quiz') l = scn().tx + ' ' + l; if (ph === 'dawn') l += ' ' + EVENTS[S.ev].n + '.'; if (ph === 'game' || ph === 'fgame') l += ' ' + GAMES[S.g.id].n + '.'; if (ph === 'talk' && S.ev !== 'calma') l = l; speak(l); } }
-  if (S?.phase === 'end') LS('seen', S.seen); render();
+  if (S?.phase === 'end' && S.seen) LS('seen', S.seen); render();
 }
 function fly(e, n) { const s = document.createElement('span'); s.innerHTML = `${e}<small>${esc(n || '')}</small>`; s.style.left = 10 + Math.random() * 74 + '%'; $('#fly').append(s); sfx.emo(); setTimeout(() => s.remove(), 2600); }
 function confetti() { for (let i = 0; i < 26; i++) setTimeout(() => { const s = document.createElement('span'); s.textContent = ['💵', '🪙', '✨'][i % 3]; s.style.left = Math.random() * 92 + '%'; $('#fly').append(s); setTimeout(() => s.remove(), 2600); }, i * 80); }

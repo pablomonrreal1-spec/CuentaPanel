@@ -5,9 +5,10 @@ f="@font-face{font-family:Limelight;font-display:swap;src:url(data:font/woff2;ba
 js='\n'.join(r('src/'+x) for x in ['content.js','core.js','games.js','app.js'])
 js=re.sub(r"^if \(typeof module.*$","",js,flags=re.M)
 if len(sys.argv)>2: js=re.sub(r"/\*BROKERS\*/.*?/\*END\*/",json.dumps([sys.argv[2]]),js,flags=re.S)
+js=js.replace('/*EMBLEMA*/',r('src/emblema.svg'))
 safe=lambda s:s.replace('</script','<\\/script')
 import glob
-HOOK='''if(/[?&]prueba/.test(location.search))window.__t={get S(){return S},Core,Call,G,get me(){return me},ui,go(p){Core.apply(S,{k:'next',from:S.owner,r:S.k},nowS());push()},push};'''
+HOOK='''if(/[?&]prueba/.test(location.search))window.__t={Safe,quit,get S(){return S},Core,Call,G,get me(){return me},ui,go(p){Core.apply(S,{k:'next',from:S.owner,r:S.k},nowS());push()},push};'''
 qr=[p for p in glob.glob('node_modules/qrcode-generator/dist/*.js') if not p.endswith('.mjs')]; qr=[p for p in qr if p.endswith('qrcode.js')][0]
 base='https://raw.githack.com/pablomonrreal1-spec/CuentaPanel/quien-lo-tiene/'
 html=f'''<!DOCTYPE html>
@@ -15,7 +16,7 @@ html=f'''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f2a24">
 <meta name="description" content="Una caja trae un millón y alguien va a mentir hasta el final. Juega con tus amigos desde el celular.">
 <meta property="og:title" content="¿Quién lo tiene? Te invitaron a la mesa"><meta property="og:description" content="Una caja trae un millón y alguien va a mentir hasta el final.">
-<meta property="og:image" content="{base}icono-512.png">
+<meta property="og:image" content="{base}portada.png">
 <link rel="icon" type="image/png" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="¿Quién lo tiene?"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>{f}{r('src/style.css')}</style></head><body>
