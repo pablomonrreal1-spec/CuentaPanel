@@ -326,7 +326,7 @@ const HOST = {
  end:['Gracias por su visita. Cuenten los cubiertos antes de irse.']
 };
 const EMO = ['👀','😂','😱','🤥','🔥','👏','💀','🤝'];
-const AVS = ['🦊','🐺','🦉','🐆','🦝','🐈‍⬛','🦚','🐊','🦇','🐘','🦔','🐙','🦩','🐗','🦎','🐢'];
+const AVS = ["🦊", "🐺", "🦉", "🐆", "🦝", "🐈‍⬛", "🦚", "🐊", "🦇", "🐘", "🦔", "🐙", "🦩", "🐗", "🦎", "🐢", "🦁", "🐯", "🐼", "🐨", "🐸", "🐵", "🐶", "🐱", "🐰", "🐻", "🐷", "🐮", "🦄", "🐔", "🐧", "🦜", "🦅", "🦋", "🐝", "🐬", "🦈", "🐳", "🦖", "🐉", "😎", "🤠", "🥸", "🤓", "🧐", "😇", "😈", "🤡", "👽", "🤖", "👻", "🎃", "🥷", "🕵️‍♂️", "🕵️‍♀️", "🧙‍♂️", "🧙‍♀️", "🧛‍♂️", "🧛‍♀️", "🦸‍♂️", "🦸‍♀️", "🤴", "👸", "👨‍🍳", "👩‍🍳", "👨‍🚀", "👩‍🚀", "👨‍🎤", "👩‍🎤", "👨‍🏫", "👩‍🏫", "👴", "👵", "🌮", "🍕", "🌶️", "🥑", "🍩", "☕", "🌵", "🌻", "🔥", "⚡", "🌙", "⭐", "⚽", "🏀", "🎸", "🎺", "🎩", "👑", "💎", "🚀", "🎲"];
 const BOTS = ['Renata','Bruno','Celia','Damián','Ofelia','Tadeo','Irene'];
 const AWARDS = 1;
 if (typeof module !== 'undefined') module.exports = { SCN,QUIZ,WORDS,PHRASES,BEHAV,AUTO,ITEMS,EVENTS,GHOST,REASONS,DINNER,TALK,NOTES,TRIVIA,BIBLE,REFR,ORDER,MAJOR,SCR,EMOJI,ODD,GAMES,MODES,HOST,EMO,AVS,BOTS };

@@ -226,7 +226,7 @@ function theme() { const s = S && S.phase !== 'lobby' ? scn() : SCN[0], r = docu
 const V = {
   home() {
     return `<div class="c" style="padding-top:22px">${LOGO}<h1 style="margin-top:12px">Un Millón de Mentiras</h1><p class="mu" style="margin-top:10px">Una caja trae un millón. Quien la tenga debe mentir hasta el final. Los demás tienen que descubrirlo.</p></div>
-    <div class="pn"><label class="sm" for="name">Tu nombre</label><input type="text" id="name" data-i="name" maxlength="12" autocomplete="off" value="${esc(ui.name ?? me.name)}" placeholder="Como te conocen todos"><div class="chips" role="group" aria-label="Elige tu figura">${AVS.map(a => `<button class="chip ${a === me.av ? 'on' : ''}" data-a="av" data-v="${a}" style="font-size:23px;padding:6px 10px" aria-label="Figura ${a}">${a}</button>`).join('')}</div></div>
+    <div class="pn"><label class="sm" for="name">Tu nombre</label><input type="text" id="name" data-i="name" maxlength="12" autocomplete="off" value="${esc(ui.name ?? me.name)}" placeholder="Como te conocen todos"><p class="sm">Tu figura <span class="mu">(desliza para ver más)</span></p><div class="avs" role="group" aria-label="Elige tu figura">${AVS.map(a => `<button class="chip ${a === me.av ? 'on' : ''}" data-a="av" data-v="${a}" aria-label="Figura ${a}">${a}</button>`).join('')}</div></div>
     ${ui.code ? btn('join', ui.busy ? 'Entrando…' : 'Entrar a la sala ' + esc(ui.code), '', ui.busy ? 'disabled' : '') + btn('clear', 'Usar otro código', 'alt s') : `${btn('create', ui.busy ? 'Creando…' : 'Crear una sala', '', ui.busy ? 'disabled' : '')}<div class="row"><div class="g"><input type="text" data-i="ty" aria-label="Código de la sala" placeholder="Código de 5 letras" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(ui.ty || '')}"></div><button class="btn alt" style="width:auto" data-a="join2">Entrar</button></div>`}
     ${btn('rules', 'Cómo se juega', 'alt s')}<p class="mu sm c">De 4 a 8 jugadores. Al entrar, tu navegador te pedirá permiso para usar el micrófono.</p>`;
   },
@@ -333,7 +333,7 @@ const SHEET = {
 function qr(u) { try { const q = qrcode(0, 'M'); q.addData(u); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { return ''; } }
 
 let htmlA = '', htmlS = '', gameK = -1;
-const setH = (el, h) => { const f = document.activeElement, i = f?.dataset?.i, a = f?.selectionStart; const st = el.scrollTop; el.innerHTML = h; el.scrollTop = st; if (i) { const n = el.querySelector(`[data-i="${i}"]`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(a, a); } catch {} } } };
+const setH = (el, h) => { const f = document.activeElement, i = f?.dataset?.i, a = f?.selectionStart; const st = el.scrollTop, av = el.querySelector('.avs')?.scrollTop; el.innerHTML = h; el.scrollTop = st; if (av) { const n = el.querySelector('.avs'); if (n) n.scrollTop = av; } if (i) { const n = el.querySelector(`[data-i="${i}"]`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(a, a); } catch {} } } };
 const strip = h => h.replace(/ value="[^"]*"/g, '');
 function render() {
   const inn = !!S && !!P(me.id), ph = !inn ? 'home' : S.phase, gm = ['game', 'fgame'].includes(ph);
@@ -426,3 +426,6 @@ document.addEventListener('click', e => {
   }; A[a]?.(); render();
 });
 render();
+/* Los ojos del logo se mueven con el reloj, sin depender de las animaciones del celular */
+const eye0 = Date.now();
+setInterval(() => { const e = document.querySelector('.logo .pup'); if (!e || document.hidden) return; const t = ((Date.now() - eye0) % 8000) / 1000, k = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; e.setAttribute('transform', `translate(${(-14 * (k((t - 1.5) / 1.8) - k((t - 5.5) / 1.8))).toFixed(2)} 0)`); }, 33);
