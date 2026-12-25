@@ -74,4 +74,4 @@ details{background:var(--pn);border-radius:14px;padding:12px 14px}summary{font-w
 .mini{width:104px;flex:none}.mini .box{width:100%}
 .gs{color:inherit}
 .pn.row,.pn.li{flex-direction:row}
-.logo{width:min(210px,54vw);display:block;margin:0 auto}.logo .pup{animation:mira 5s infinite}@keyframes mira{0%,38%{transform:none}46%,84%{transform:translateX(-14px)}92%,100%{transform:none}}
+.logo{width:min(210px,54vw);display:block;margin:0 auto}.logo .pup{animation:mira 14s ease-in-out infinite}@keyframes mira{0%,30%{transform:none}46%,76%{transform:translateX(-14px)}92%,100%{transform:none}}
