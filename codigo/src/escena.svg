@@ -1,0 +1,18 @@
+<svg class="esce" viewBox="0 0 390 372" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+<linearGradient id="eL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9ae" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9ae" stop-opacity="0"/></linearGradient>
+<linearGradient id="eC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5c1f1c"/><stop offset=".3" stop-color="#8f342b"/><stop offset=".52" stop-color="#662420"/><stop offset=".78" stop-color="#983a2f"/><stop offset="1" stop-color="#4c1917"/></linearGradient>
+<linearGradient id="eF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a24" stop-opacity="0"/><stop offset="1" stop-color="#0f2a24"/></linearGradient>
+<radialGradient id="eG" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".42"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+<linearGradient id="eM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4526"/><stop offset="1" stop-color="#3a1d10"/></linearGradient></defs>
+<rect width="390" height="372" fill="#123429"/>
+<g fill="none" stroke="#e9b44c"><path d="M87 372V176a108 108 0 0 1 216 0v196" stroke-width="2.5" opacity=".75"/><path d="M75 372V176a120 120 0 0 1 240 0v196" stroke-width="1" opacity=".5"/><path d="M97 372V176a98 98 0 0 1 196 0v196" stroke-width="1" opacity=".5"/>
+<g stroke-width="1" opacity=".34"><path d="M195 176L293.0 176.0"/><path d="M195 176L290.9 155.6"/><path d="M195 176L284.5 136.1"/><path d="M195 176L274.3 118.4"/><path d="M195 176L260.6 103.2"/><path d="M195 176L244.0 91.1"/><path d="M195 176L225.3 82.8"/><path d="M195 176L205.2 78.5"/><path d="M195 176L184.8 78.5"/><path d="M195 176L164.7 82.8"/><path d="M195 176L146.0 91.1"/><path d="M195 176L129.4 103.2"/><path d="M195 176L115.7 118.4"/><path d="M195 176L105.5 136.1"/><path d="M195 176L99.1 155.6"/><path d="M195 176L97.0 176.0"/><path d="M97 176h196"/></g></g>
+<ellipse cx="195" cy="216" rx="180" ry="150" fill="url(#eG)"/>
+<path d="M172 0h46l104 330H68z" fill="url(#eL)"/>
+<g><path d="M0 0h74q-4 120-34 190-14 30-40 44z" fill="url(#eC)"/><path d="M0 0h46q0 150-14 372H0z" fill="url(#eC)"/><path d="M390 0h-74q4 120 34 190 14 30 40 44z" fill="url(#eC)"/><path d="M390 0h-46q0 150 14 372h32z" fill="url(#eC)"/><path d="M20 236q18-10 26-30M370 236q-18-10-26-30" stroke="#e9b44c" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+<ellipse cx="195" cy="316" rx="150" ry="30" fill="#21100a"/><ellipse cx="195" cy="306" rx="150" ry="30" fill="url(#eM)"/><ellipse cx="195" cy="306" rx="150" ry="30" fill="none" stroke="#e9b44c" stroke-width="2"/><ellipse cx="195" cy="304" rx="128" ry="23" fill="#1d5a45"/><ellipse cx="195" cy="305" rx="78" ry="11" fill="#08150f" opacity=".5"/>
+<g fill="#0a1d18"><path d="M18 372q2-46 36-52-14-10-14-27 0-23 21-23t21 23q0 17-14 27 34 6 36 52z"/><path d="M286 372q2-46 36-52-14-10-14-27 0-23 21-23t21 23q0 17-14 27 34 6 36 52z"/></g>
+<g fill="none" stroke="#e9b44c" stroke-width="1.5" opacity=".55"><path d="M68 271q14 5 14 22 0 17-14 27M322 271q-14 5-14 22 0 17 14 27"/></g>
+<rect y="292" width="390" height="80" fill="url(#eF)"/></svg>
+<svg class="cene" viewBox="0 0 390 48" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path d="M0 0h390v20q-32 26-65 0-32 26-65 0-32 26-65 0-32 26-65 0-32 26-65 0-32 26-65 0z" fill="#7a2a24"/><path d="M0 20q32 26 65 0 32 26 65 0 32 26 65 0 32 26 65 0 32 26 65 0 32 26 65 0" fill="none" stroke="#e9b44c" stroke-width="2.5"/>
+</svg>
