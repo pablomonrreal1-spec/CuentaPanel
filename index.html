@@ -167,7 +167,9 @@ button.ed{cursor:pointer;transition:transform .12s}button.ed:active{transform:sc
 .pos{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:400 16px/1 var(--d);background:var(--soft);flex:none}.p-1{background:linear-gradient(#ffe794,#f2ab1a)}.p-2{background:linear-gradient(#f4f6fb,#b9c3d6)}.p-3{background:linear-gradient(#f7c79c,#cf7f3c)}
 .tot{font:400 24px/1 var(--d);min-width:52px;text-align:end}
 .scr{overflow-x:auto;margin:0 -4px}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-size:14px}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff;font-weight:800}td.wrap{white-space:normal;min-width:112px;line-height:1.25}
-.cup{width:96px;height:96px;filter:drop-shadow(0 12px 12px rgba(0,0,0,.35))}.champ{flex-direction:column}.champ h2{font-size:42px}
+.cup{width:96px;height:96px;filter:drop-shadow(0 12px 12px rgba(0,0,0,.35))}.champ{display:grid;justify-items:center;gap:8px}.tt{display:grid;width:100%}.tt h2{grid-area:1/1;font-size:42px}.sus{opacity:0}.later{display:grid;gap:14px}
+.crown{width:46px;height:46px;margin-bottom:-14px;z-index:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.win{display:grid;justify-items:center;gap:14px;padding:22px 0 10px}.win p{font-weight:800;font-size:20px}.win h2{font-size:44px;overflow-wrap:anywhere}.who-won{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.who-won>div{display:grid;justify-items:center}.who-won .crown{width:78px;height:78px;margin-bottom:-22px}.av.huge{--z:168px}.av.big2{--z:104px}
 .pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
 .pod>div{display:grid;justify-items:center;gap:7px}.pod .n{font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .step{width:100%;border-radius:18px 18px 0 0;display:grid;justify-items:center;align-content:start;gap:2px;padding-top:9px;color:var(--ink)}.step .i{width:52px;height:52px}.step b{font:400 26px/1 var(--d)}
@@ -227,9 +229,11 @@ body.vox #app{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .in .pick [aria-pressed=true],.in .ans .pts{animation:pop .4s calc(.3s + var(--i)*.08s) cubic-bezier(.3,1.8,.5,1) both}
 .in .board .pl{animation:slam .45s calc(.12s + var(--i)*.09s) cubic-bezier(.3,1.2,.5,1) both}
 .in .pod>div{animation:rise .55s var(--w) cubic-bezier(.2,1.2,.4,1) both}.pod{--w:0s}@keyframes rise{from{transform:translateY(60%);opacity:0}to{transform:none;opacity:1}}
-.in .turn.champ{animation:tada .8s 1.35s ease both}
+.in .tt .sus{animation:sus 3.6s linear both}@keyframes sus{0%,96%{opacity:1}100%{opacity:0}}.in .tt .name{animation:pop .6s 3.7s cubic-bezier(.3,1.7,.5,1) both}.in .cup{animation:beat .6s 6 ease-in-out,tada .8s 3.7s ease}
+.in .later{animation:up .5s 4.9s ease both}.in .later .pl{animation:none!important}
+.in .win p{animation:pop .4s both}.in .who-won,.in .win h2{animation:pop .6s .9s cubic-bezier(.3,1.7,.5,1) both}
 @media (max-width:359px){.avs{gap:5px}.code span{width:54px}.cat h2{font-size:23px}}
-@media (prefers-reduced-motion:reduce){#bg i,.idle #wh,.bunting,.tile,.hot .l,.bulb{animation:none}[data-ph=collect] .big{animation:pop .4s both}}
+@media (prefers-reduced-motion:reduce){#bg i,.idle #wh,.bunting,.tile,.hot .l,.bulb{animation:none}[data-ph=collect] .big{animation:pop .4s both}.in .cup{animation:none}}
 </style></head><body>
 <div id="net" hidden role="status"></div>
 <div id="bg" aria-hidden="true"></div>
@@ -3364,7 +3368,7 @@ const SCR = {
     <section class="card"><label for="code">¿Ya te pasaron un código?</label><div class="row"><input id="code" class="g" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="4 letras"><button class="btn blue sm fit" data-a="joincode">Entrar</button></div></section>`}
     <section class="card list"><button class="li" data-a="testsnd">${ui('volume-2')}<span>Probar sonido</span></button>
     ${matchMedia('(display-mode:standalone)').matches || navigator.standalone ? '' : `<details><summary>${ui('smartphone')}<span>Ponlo en tu pantalla de inicio</span></summary><ol class="note">${/Android/.test(navigator.userAgent) ? '<li>Abre este juego en Chrome.</li><li>Toca el menú de los tres puntos.</li><li>Elige Agregar a pantalla principal.</li>' : '<li>Abre este juego en Safari.</li><li>Toca el botón Compartir.</li><li>Elige Agregar a inicio.</li>'}</ol></details>`}
-    <details><summary>${ui('circle-question-mark')}<span>Cómo se juega</span></summary><ol class="note"><li>El anfitrión elige la edición: normal o bíblica.</li><li>En cada ronda alguien gira la ruleta y a todos les sale la misma letra, más una categoría sorpresa.</li><li>Quien llena todo primero presiona ¡BASTA! y se bloquean todas las hojas.</li><li>Los puntos salen solos: 100 si nadie más la puso, 50 si la repiten 2 o 3 y 25 si la repiten 4 o más. Vacía o con otra letra vale 0.</li><li>Solo el anfitrión puede cambiar los puntos.</li></ol></details></section>`;
+    <details><summary>${ui('circle-question-mark')}<span>Cómo se juega</span></summary><ol class="note"><li>El anfitrión elige la edición: normal o bíblica.</li><li>En cada ronda alguien gira la ruleta y a todos les sale la misma letra, más una categoría sorpresa.</li><li>Quien llena todo primero presiona ¡BASTA! y se bloquean todas las hojas.</li><li>Los puntos salen solos: 100 si nadie más la puso, 50 si la repiten 2 o 3 y 25 si la repiten 4 o más. Vacía o con otra letra vale 0.</li><li>Solo el anfitrión puede cambiar los puntos.</li><li>En cada ronda se anuncia quién ganó. Los totales salen hasta el podio final.</li></ol></details></section>`;
   },
   wait() { return `<header class="top"><button class="ico" data-a="quit" aria-label="Cancelar">${ICON.x}</button></header><div class="mid"><div class="spinner"></div><h2>Entrando a la sala ${esc(joining?.code)}</h2><p class="center">${joining?.found ? 'Ya la encontré. Falta que responda el anfitrión.' : 'Un momento.'}</p></div>`; },
   lobby() {
@@ -3380,7 +3384,7 @@ const SCR = {
     const mine = S.turn === me.id, p = P(S.turn);
     return bar() + `<div class="turn">${p ? avatar(p, 'lg') : ''}<h2>${mine ? '¡Te toca girar!' : 'Gira ' + esc(p?.name)}</h2></div>${wheel()}
     ${mine ? `<button class="btn red xl" data-a="spin">¡Girar!</button>` : `<p class="center" id="wait">Tu ruleta se moverá sola y a todos les saldrá la misma letra.</p><button class="btn wht sm" data-a="spin" id="spinfor" hidden>Girar por ${esc(p?.name)}</button>`}
-    ${reacts()}${S.hist.length ? board() : ''}${endBtn()}`;
+    ${reacts()}${endBtn()}`;
   },
   spin() { return bar() + `<h2 id="sh">Girando…</h2>${wheel()}<div id="sx" class="center"></div>`; },
   play() {
@@ -3399,19 +3403,20 @@ const SCR = {
   },
   round() {
     const h = S.hist.at(-1), last = S.rounds && S.round >= S.rounds, best = Math.max(0, ...Object.values(h.pts)), w = S.players.filter(p => best && h.pts[p.id] === best);
-    return bar() + `<div class="turn">${w.slice(0, 3).map(p => avatar(p, 'lg')).join('')}<h2>${w.length ? esc(w.map(p => p.name).join(' y ')) + (w.length > 1 ? ' ganaron' : ' ganó') + ' la ronda' : 'Nadie sumó en esta ronda'}</h2>${best ? `<p>con ${best} puntos</p>` : ''}</div>${board(h)}${reacts()}${sheet()}
-    ${boss() ? `<button class="btn" data-a="next">${last ? 'Ver al ganador' : 'Siguiente ronda'}</button>${last ? hostBox() : endBtn()}` : waitFor(`${esc(bossName())} sigue con ${last ? 'los resultados finales' : 'la siguiente ronda'}`)}`;
+    return bar() + `<div class="win"><p>${w.length ? 'La ronda ' + S.round + (w.length > 1 ? ' la ganaron' : ' la ganó') : 'Ronda ' + S.round}</p>${w.length ? `<div class="who-won">${w.slice(0, 4).map(p => `<div>${img('personaje', 'crown')}${avatar(p, w.length > 1 ? 'big2' : 'huge')}</div>`).join('')}</div>` : ''}<h2>${w.length ? esc(w.map(p => p.name).join(' y ')) : 'Nadie sumó en esta ronda'}</h2></div>
+    <div class="hint">${ui('table-2')}<span>${last ? '¡Terminaron las rondas! Falta el podio' : S.rounds ? (S.rounds - S.round === 1 ? 'Falta 1 ronda para el podio' : 'Faltan ' + (S.rounds - S.round) + ' rondas para el podio') : 'Los totales salen en el podio final'}</span></div>${reacts()}${sheet()}
+    ${boss() ? `<button class="btn" data-a="next">${last ? 'Ver el podio' : 'Siguiente ronda'}</button>${last ? hostBox() : endBtn()}` : waitFor(`${esc(bossName())} sigue con ${last ? 'el podio' : 'la siguiente ronda'}`)}`;
   },
   final() {
     const r = ranking(S), w = r.filter(x => x.pos === 1), pod = [r[1], r[0], r[2]];
-    return bar() + `<div class="turn champ">${img('trofeo', 'cup')}<h2>${w.length > 1 ? '¡Empate!' : '¡Ganó ' + esc(w[0].p.name) + '!'}</h2></div>
-    <div class="pod">${pod.map((x, i) => x ? `<div class="s${i}" style="--w:${[.55, 1.2, .1][i]}s">${avatar(x.p, 'lg')}<span class="n">${esc(x.p.name)}</span><div class="step">${img(['', 'oro', 'plata', 'bronce'][Math.min(3, x.pos)])}<b data-n="${x.t}" data-w="${[600, 1250, 150][i]}">${x.t}</b></div></div>` : '<i></i>').join('')}</div>${reacts()}${board()}
-    <section class="card">${head('table-2', 'Puntos por ronda')}<div class="scr"><table><tr><th>Jugador</th>${S.hist.map(h => `<th>${esc(h.l)}</th>`).join('')}<th>Total</th></tr>${r.map(x => `<tr><td>${esc(x.p.name)}</td>${S.hist.map(h => `<td>${h.pts[x.p.id] ?? 0}</td>`).join('')}<td><b>${x.t}</b></td></tr>`).join('')}</table></div></section>
+    return bar() + `<div class="champ">${img('trofeo', 'cup')}<div class="tt"><h2 class="sus" aria-hidden="true">¿Quién ganó?</h2><h2 class="name">${w.length > 1 ? '¡Empate!' : '¡Ganó ' + esc(w[0].p.name) + '!'}</h2></div></div>
+    <div class="pod">${pod.map((x, i) => x ? `<div class="s${i}" style="--w:${[2, 3.6, .6][i]}s">${x.pos === 1 ? img('personaje', 'crown') : ''}${avatar(x.p, i === 1 ? 'xl' : 'lg')}<span class="n">${esc(x.p.name)}</span><div class="step">${img(['', 'oro', 'plata', 'bronce'][Math.min(3, x.pos)])}<b data-n="${x.t}" data-w="${[2150, 3750, 750][i]}">${x.t}</b></div></div>` : '<i></i>').join('')}</div>${reacts()}<div class="later">${board()}
+    <section class="card">${head('table-2', 'Puntos por ronda')}<div class="scr"><table><tr><th>Jugador</th>${S.hist.map(h => `<th>${esc(h.l)}</th>`).join('')}<th>Total</th></tr>${r.map(x => `<tr><td>${esc(x.p.name)}</td>${S.hist.map(h => `<td>${h.pts[x.p.id] ?? 0}</td>`).join('')}<td><b>${x.t}</b></td></tr>`).join('')}</table></div></section></div>
     ${boss() ? `<button class="btn" data-a="again">${ui('repeat')}Jugar otra vez</button><button class="btn wht sm" data-a="tolobby">Volver a la sala</button>${hostBox()}` : waitFor(`${esc(bossName())} puede empezar otra partida`)}`;
   }
 };
 const board = h => `<section class="card board">${head('crown', 'Marcador')}${ranking(S).map(({ p, t, pos }, k) => `<div class="pl ${online(p.id) ? '' : 'off'} ${p.id === me.id ? 'mine' : ''}" style="--i:${k}"><b class="pos p-${Math.min(pos, 4)}">${pos}</b>${avatar(p)}<span class="n">${esc(p.name)}</span>${h ? `<span class="tag plus">+${h.pts[p.id] || 0}</span>` : ''}<span class="tot" ${h ? `data-n="${t}" data-f="${t - (h.pts[p.id] || 0)}"` : ''}>${t}</span></div>`).join('')}</section>`;
-const sheet = () => { const ps = S.players.filter(p => S.ans[p.id]); return ps.length ? `<details class="card"><summary>${ui('table-2')}<span>Ver todas las hojas</span></summary><div class="scr"><table><tr><th>Letra ${esc(S.letter)}</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr>${cats(S).map((c, i) => `<tr><td class="wrap">${esc(c)}</td>${ps.map(p => `<td>${esc(S.ans[p.id][i] || '–')}<br><b>${ptsOf(S, i, p.id)}</b></td>`).join('')}</tr>`).join('')}</table></div></details>` : ''; };
+const sheet = () => { const ps = S.players.filter(p => S.ans[p.id]); return ps.length ? `<details class="card"><summary>${ui('table-2')}<span>Ver todas las hojas</span></summary><div class="scr"><table><tr><th>Letra ${esc(S.letter)}</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr>${cats(S).map((c, i) => `<tr><td class="wrap">${esc(c)}</td>${ps.map(p => `<td>${esc(S.ans[p.id][i] || '–')}</td>`).join('')}</tr>`).join('')}</table></div></details>` : ''; };
 const link = () => location.origin + location.pathname + '#' + S.code;
 const qr = t => { try { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }).replace('<svg', '<svg class="qr" role="img" aria-label="Código QR para entrar"'); } catch { return ''; } };
 
@@ -3460,8 +3465,9 @@ function render() {
     if (ph === 'play') { sfx.go(); near = {}; done = -1; fieldState(); try { $('#f0').focus({ preventScroll: true }); } catch {} ping(); }
     if (ph === 'collect') { document.activeElement?.blur(); S.basta?.by ? sfx.basta() : sfx.time(); buzz([200, 80, 200]); if (S.basta?.by) burst(innerWidth / 2, innerHeight / 2, 90); }
     if (ph === 'turn' && S.turn === me.id) { sfx.join(); buzz(120); }
-    if (ph === 'final') { sfx.roll(1.3); sfx.win(1.35); sfx.claps(2.2); countUp(); setTimeout(() => { if (shown === 'final') rain(); }, 1350); }
-    if (ph === 'round') { const h = S.hist.at(-1), mine = h.pts[me.id], best = Math.max(...Object.values(h.pts)); countUp(); sfx.roll(.8); if (best && mine === best) { sfx.win(.9); setTimeout(() => { if (shown === 'round') burst(innerWidth / 2, 140, 90); }, 950); } else sfx.claps(.9); }
+    if (ph === 'final') { const n = Math.min(3, S.players.length), step = (w, f) => { beep(110, .4, 'triangle', .2, w, 60); noise(.18, .2, w, 500, 'lowpass'); [f, f * 1.25, f * 1.5].forEach((x, i) => beep(x, .3, 'triangle', .13, w + .06 + i * .07)); };
+      if (n > 2) step(.75, 392); if (n > 1) step(2.15, 494); sfx.roll(.6); setTimeout(() => shown === 'final' && sfx.roll(1), 1150); setTimeout(() => shown === 'final' && sfx.roll(1.1), 2600); sfx.win(3.75); sfx.claps(4.8); countUp(); setTimeout(() => { if (shown !== 'final') return; buzz([80, 60, 80, 60, 200]); burst(innerWidth / 2, 260, 110); rain(); }, 3750); }
+    if (ph === 'round') { const h = S.hist.at(-1), mine = h.pts[me.id], best = Math.max(0, ...Object.values(h.pts)); sfx.roll(.85); if (best) { mine === best ? sfx.win(.9) : sfx.claps(.95); setTimeout(() => { if (shown === 'round') burst(innerWidth / 2, 230, mine === best ? 110 : 50); }, 950); } }
   }
   live();
 }
