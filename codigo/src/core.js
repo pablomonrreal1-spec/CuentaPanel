@@ -167,7 +167,7 @@ const Core = (() => {
   /* ── Retos ── */
   function mkGame(S, fin) {
     const a = alive(S), n = a.length, [id] = S.force ? [S.force] : freshKey(S, 'game', 1, gameKeys, k => fin ? !C.GAMES[k].eng && !C.GAMES[k].az && k !== 'quien' : S.day % 3 === 2 ? C.GAMES[k].az : k !== 'trato' || n >= 4);
-    let mode = id === 'pulso' ? 'equipos' : S.prac || fin || C.GAMES[id].eng ? 'solo' : pick(n >= 6 && n % 2 === 0 ? ['equipos', 'equipos', 'parejas', 'solo'] : n >= 4 ? ['equipos', 'equipos', 'solo'] : ['solo']);
+    let mode = id === 'pulso' || (id === 'mesa' && !fin && n > 1) ? 'equipos' : S.prac || fin || C.GAMES[id].eng ? 'solo' : pick(n >= 6 && n % 2 === 0 ? ['equipos', 'equipos', 'parejas', 'solo'] : n >= 4 ? ['equipos', 'equipos', 'solo'] : ['solo']);
     const s = shuf(a), teams = mode === 'equipos' ? (k => Array.from({ length: k }, (_, i) => s.filter((_, j) => j % k === i)))(n >= 9 && id !== 'pulso' ? 3 : 2) : mode === 'parejas' ? Array.from({ length: n / 2 }, (_, i) => s.slice(i * 2, i * 2 + 2)) : null;
     S.g = { id, mode, teams, day: S.day, fin, s: C.GAMES[id].s, data: gen(S, id), score: {}, ans: {}, rank: null, win: null, ...(id === 'camino' ? { pos: Object.fromEntries(a.map(i => [i, 0])), rl: {}, go: [], log: '' } : {}), ...(id === 'pulso' ? { tp: {} } : {}), ...(id === 'bomba' ? { bo: { h: null, n: 0, ex: null, r: 0 }, bm: {}, ps: {}, boom: 0 } : {}) };
   }
@@ -202,7 +202,7 @@ const Core = (() => {
       case 'camino': { const p = shuf(Array.from({ length: 21 }, (_, i) => i + 2)), q = {}; ['⏩', '⏩', '⏩', '⏩', '⏪', '⏪', '⏪', '⏪', '🔄', '🔄', '🎁', '🎁'].forEach((e, i) => q[p[i]] = e); return q; }
       case 'carrera': return [0, 1].map(() => { const pw = shuf([5, 3.5, 2.5, 1.6, 1]), left = [0, 1, 2, 3, 4], ord = []; while (left.length) { let r = Math.random() * left.reduce((s, i) => s + pw[i], 0), i = 0; while ((r -= pw[left[i]]) > 0 && i < left.length - 1) i++; ord.push(left.splice(i, 1)[0]); } return { pw, ord, wob: Array.from({ length: 5 }, () => [Math.random() * 6, 1 + Math.random() * 2, Math.random()]) }; });
       case 'volados': case 'dados': case 'mayor': case 'ruleta': case 'cofres': case 'oferta': return 1;
-      case 'caidas': case 'traga': case 'clavos': case 'cubilete': case 'poker': case 'fortuna': case 'raspa': case 'bolita': case 'torre': return 1;
+      case 'mesa': case 'caidas': case 'traga': case 'clavos': case 'cubilete': case 'poker': case 'fortuna': case 'raspa': case 'bolita': case 'torre': return 1;
       case 'globo': return Array.from({ length: 6 }, () => Math.min(9, Math.max(1.08, Math.round(97 / (1 - Math.random())) / 100)));
       case 'sorteo': return Array.from({ length: 3 }, () => shuf([...Array(24).keys()]).slice(0, 8).map(x => x + 1));
       case 'mesero': return [3, 4, 5, 5, 6].map((n, r) => { const f = shuf(['🍕', '🌮', '🍔', '🍜', '🍣', '🥗', '🍝', '🍰', '🍩', '🥘', '🍤', '🌭', '🥪', '🍦']), p = shuf(['🤠', '👵', '🧔', '👩‍🎤', '🕵️', '🤴', '👸', '🧙', '🤡', '👨‍🚀']).slice(0, n), on = f.slice(0, n); return { p, f: on, q: shuf([...Array(n).keys()]).slice(0, r < 2 ? 2 : 3).map(i => ({ i, o: shuf([on[i], ...shuf(on.filter((_, j) => j !== i)).slice(0, 2), f[n]]) })) }; });
