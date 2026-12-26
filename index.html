@@ -142,13 +142,13 @@ button.ed{cursor:pointer;transition:transform .12s}button.ed:active{transform:sc
 .ck{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--grn);transform:scale(0);transition:transform .25s cubic-bezier(.3,1.9,.5,1);flex:none}.ck .u{width:17px;height:17px;stroke-width:3.6}
 .f.ok .ck{transform:none}
 /* ¡BASTA! fijo abajo, al alcance del pulgar y por encima del teclado */
-.dock{position:fixed;left:50%;bottom:0;z-index:11;width:min(100%,560px);transform:translate(-50%,calc(-1*var(--kb,0px)));display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#2d1f4d,#1c1233);border-radius:26px 26px 0 0;box-shadow:0 -12px 24px -10px rgba(28,18,51,.5);transition:transform .15s}
-body.kb .dock{padding-bottom:12px;border-radius:20px 20px 0 0}
-.pips{display:grid;grid-template-columns:repeat(4,13px);gap:6px;flex:none}.pips i{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.22);transition:background .2s,transform .2s}.pips i.on{background:#3ddc84;transform:scale(1.08)}
-.basta{appearance:none;border:0;flex:1;cursor:pointer;touch-action:manipulation;font:400 38px/1 var(--d);min-height:72px;border-radius:24px;color:#fff;padding:0 10px 7px;background:linear-gradient(#ff5d6d,#dd1530 60%);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -8px 0 #8d0b1a;text-shadow:0 3px 0 #8d0b1a;display:flex;align-items:center;justify-content:center;gap:6px}
+.dock{position:fixed;left:50%;bottom:0;z-index:11;width:min(100%,560px);transform:translate(-50%,calc(-1*var(--kb,0px)));display:flex;justify-content:center;padding:8px 16px calc(12px + env(safe-area-inset-bottom));pointer-events:none;transition:transform .15s}
+body.kb .dock{padding-bottom:8px}body.kb .dock:not(.full){display:none}
+.basta{appearance:none;border:0;flex:1;pointer-events:auto;cursor:pointer;touch-action:manipulation;font:400 38px/1 var(--d);min-height:72px;border-radius:24px;color:#fff;padding:0 10px 7px;background:linear-gradient(#ff5d6d,#dd1530 60%);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -8px 0 #8d0b1a,0 12px 18px -8px rgba(28,18,51,.6);text-shadow:0 3px 0 #8d0b1a;display:flex;align-items:center;justify-content:center;gap:6px}
 .basta:active{transform:translateY(3px)}
-.basta.no{background:rgba(255,255,255,.14);box-shadow:none;text-shadow:none;padding-bottom:0;min-height:58px}.basta small{font:400 21px/1 var(--d)}
-body.kb .basta{min-height:58px;font-size:32px}body.kb .basta.no{min-height:48px}
+.basta.no{flex:none;min-height:48px;padding:0 16px 0 22px;border-radius:99px;background:#fff;color:var(--ink);text-shadow:none;box-shadow:0 8px 16px -6px rgba(28,18,51,.45)}.basta small{font:400 19px/1 var(--d)}
+body.kb .basta{min-height:56px;font-size:31px;border-radius:20px}
+body.kb .sheet{padding-bottom:7px;padding-top:calc(6px + env(safe-area-inset-top))}body.kb .sheet .l{width:46px;height:46px;font-size:33px;border-radius:13px}body.kb .sheet .t{font-size:26px}
 [data-ph=play] #app{padding-bottom:calc(120px + env(safe-area-inset-bottom) + var(--kb,0px))}
 .f{scroll-margin:110px}
 .riv{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
@@ -3326,7 +3326,7 @@ const ping = () => { if (S && P(me.id)) Net.send('p', { id: me.id, r: S.round, n
 
 /* ───────── Coordinador (uno de los celulares; si se va, otro toma su lugar) ───────── */
 function push(bump = true) { if (bump) S.seq++; S.now = now(); Net.send('s', S, { retain: true }); lastHb = Date.now(); if (bump) changed(); }
-function newRoom(code) { return { v: 1, code, epoch: 1, seq: 0, hostId: me.id, owner: me.id, phase: 'lobby', round: 0, rounds: 5, secs: 120, hard: false, players: [], turn: null, letter: null, used: [], extra: null, ed: ED[LS('ed')] ? LS('ed') : 'n', usedX: Object.fromEntries(Object.keys(ED).map(k => [k, (LS('vistas2' + k) || []).filter(i => ED[k].extras[i])])), playAt: 0, endsAt: 0, basta: null, ans: {}, ov: {}, obj: {}, same: {}, cat: 0, hist: [], teams: 0, off: [], own: (LS('propias') || []).slice(0, 40), ownMode: 'mix', gid: rid(6) }; }
+function newRoom(code) { return { v: 1, code, epoch: 1, seq: 0, hostId: me.id, owner: me.id, phase: 'lobby', round: 0, rounds: 5, secs: 120, hard: false, players: [], turn: null, letter: null, used: (LS('letras') || []).filter(l => ALL.includes(l)), seenOwn: LS('propiasVistas') || [], extra: null, ed: ED[LS('ed')] ? LS('ed') : 'n', usedX: Object.fromEntries(Object.keys(ED).map(k => [k, (LS('vistas2' + k) || []).filter(i => ED[k].extras[i])])), playAt: 0, endsAt: 0, basta: null, ans: {}, ov: {}, obj: {}, same: {}, cat: 0, hist: [], teams: 0, off: [], own: (LS('propias') || []).slice(0, 40), ownMode: 'mix', gid: rid(6) }; }
 function nextTurn() {
   const ps = S.players, i = ps.findIndex(p => p.id === S.turn);
   for (let k = 1; k <= ps.length; k++) { const p = ps[(i + k + ps.length) % ps.length]; if (online(p.id)) { S.turn = p.id; break; } }
@@ -3358,10 +3358,10 @@ function apply(m) {
       if (Array.isArray(m.own)) S.own = [...new Set(m.own.map(x => String(x).trim().slice(0, 40)).filter(x => x.length > 1))].slice(0, 40); if (['mix', 'solo'].includes(m.ownMode)) S.ownMode = m.ownMode; if (!S.own.length) S.ownMode = 'mix'; break;
     case 'team': if (S.phase !== 'lobby' || !S.teams || !(isBoss || from === m.id) || !P(m.id) || !(m.t >= 0 && m.t < S.teams)) return; P(m.id).team = m.t | 0; break;
     case 'start': if (!isBoss || !['lobby', 'final'].includes(S.phase)) return;
-      Object.assign(S, { round: 0, hist: [], used: [], gid: rid(6) }); if (m.lobby) { S.phase = 'lobby'; S.ans = {}; S.ov = {}; S.turn = null; } else nextTurn(); break;
+      Object.assign(S, { round: 0, hist: [], gid: rid(6) }); if (m.lobby) { S.phase = 'lobby'; S.ans = {}; S.ov = {}; S.turn = null; } else nextTurn(); break;
     case 'spin': {
       if (S.phase !== 'turn' || !same || !(from === S.turn || isBoss || now() - S.turnAt > 20000)) return;
-      const pool = lettersOf(S); let left = pool.filter(l => !S.used.includes(l)); if (!left.length) { S.used = []; left = pool; }
+      const pool = lettersOf(S); let left = pool.filter(l => !S.used.includes(l)); if (!left.length) { S.used = S.used.filter(l => pool.includes(l)).slice(-Math.floor(pool.length / 3)); left = pool.filter(l => !S.used.includes(l)); } // al acabarse, las más recientes siguen descansando
       const X = ed(S).extras; let seen = S.usedX[S.ed] || []; if (seen.length >= X.length) seen = seen.slice(-Math.floor(X.length / 4));
       const xi = pick(X.map((_, i) => i).filter(i => !seen.includes(i))); S.usedX[S.ed] = [...seen, xi]; LS('vistas2' + S.ed, S.usedX[S.ed]);
       S.letter = pick(left); S.extra = X[xi]; S.used.push(S.letter);
@@ -3581,7 +3581,7 @@ const SCR = {
     const N = nc(S);
     return `<div class="sheet"><span class="l">${esc(S.letter)}</span><div class="g"><div class="t" id="time"></div><div class="bar"><i id="tb"></i></div></div><button class="ico" data-a="mute" aria-label="Volumen">${ICON['s' + snd]}</button></div>
     <div class="fs">${cats(S).map((c, i) => `<div class="f ${i === N - 1 ? 'extra' : ''}" style="--c:${COLORS[i === N - 1 ? 7 : i]};--i:${i}">${img(catPic(S, i))}<div class="g"><label for="f${i}">${i === N - 1 && c.length < 24 ? '<em>Sorpresa</em> ' : ''}${esc(c)}</label><input id="f${i}" data-i="${i}" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="sentences" enterkeyhint="${i < N - 1 ? 'next' : 'done'}" value="${esc(draft[i] || '')}" placeholder="${esc(S.letter)}…"><small hidden>Debe empezar con ${esc(S.letter)}</small></div><span class="ck">${ui('check')}</span></div>`).join('')}</div>
-    <div class="riv" id="riv"></div><div class="dock"><div class="pips" id="pips"></div><button class="basta" id="basta" data-a="basta"></button></div>`;
+    <div class="riv" id="riv"></div><div class="dock"><button class="basta" id="basta" data-a="basta"></button></div>`;
   },
   collect() { const p = S.basta?.by && P(S.basta.by); return `<div class="mid"><div class="big reveal">${S.basta?.by ? '¡BASTA!' : '¡Tiempo!'}</div>${p ? `<div class="said">${avatar(p, 'lg')}<h2>${p.id === me.id ? 'Lo dijiste tú' : 'Lo dijo ' + esc(p.name)}</h2></div>` : ''}<p class="center">Juntando las hojas de todos…</p></div>`; },
   review() {
@@ -3665,7 +3665,7 @@ function render() {
   if (fresh) {
     if (['spin', 'collect', 'review', 'final'].includes(ph)) $('#toast').textContent = '';
     if (ph === 'spin') { stage = ''; lastSeg = -1; spinFrame(); }
-    if (ph === 'play') { sfx.go(); near = {}; done = -1; if (!tv) { fieldState(); try { $('#f0').focus({ preventScroll: true }); } catch {} ping(); } }
+    if (ph === 'play') { sfx.go(); near = {}; done = -1; remember(); if (!tv) { fieldState(); try { $('#f0').focus({ preventScroll: true }); } catch {} ping(); } }
     if (ph === 'collect') { document.activeElement?.blur(); S.basta?.by ? sfx.basta() : sfx.time(); buzz([200, 80, 200]); if (S.basta?.by) burst(innerWidth / 2, innerHeight / 2, 90); }
     if (ph === 'turn' && S.turn === me.id) { sfx.join(); buzz(120); }
     if (ph === 'final') { podBlob = null; podium().then(b => podBlob = b, () => {}); champion(); const n = Math.min(3, units(S).length), step = (w, f) => { beep(110, .4, 'triangle', .2, w, 60); noise(.18, .2, w, 500, 'lowpass'); [f, f * 1.25, f * 1.5].forEach((x, i) => beep(x, .3, 'triangle', .13, w + .06 + i * .07)); };
@@ -3675,7 +3675,9 @@ function render() {
   live();
 }
 let ownerWas = null, known = null, newIds = [];
-const gameId = () => S.players[0]?.id + S.used.join('');
+const gameId = () => S.gid;
+// todos los celulares recuerdan lo que ya salió, para que no se repita aunque la próxima sala la abra otro
+const remember = () => { LS('letras', S.used); LS('vistas2' + S.ed, S.usedX[S.ed] || []); if (S.seenOwn?.length) LS('propiasVistas', S.seenOwn); };
 function changed() {
   if (S && tv) joining = null; else if (S && P(me.id)) { wasIn = true; joining = null; } else if (S && wasIn && !joining) { quit(); return toast('Saliste de la sala'); }
   if (S) { const ids = S.players.map(p => p.id); if (known) { const inn = ids.filter(x => !known.includes(x) && x !== me.id); if (inn.length) { sfx.join(); toast('¡Llegó ' + P(inn[0]).name + '!'); } else if (known.some(x => !ids.includes(x))) sfx.bye(); newIds = ids.filter(x => !known.includes(x)); } known = ids; if (ownerWas && ownerWas !== S.owner && P(S.owner)) { toast(S.owner === me.id ? '¡Ahora tú eres el anfitrión!' : P(S.owner).name + ' ahora es el anfitrión'); sfx.join(); } ownerWas = S.owner; }
@@ -3705,10 +3707,10 @@ function fieldState() {
   let left = 0, good = 0; app.querySelectorAll('.f').forEach((f, i) => { f.classList.toggle('has', !!(draft[i] || '').trim()); const v = (draft[i] || '').trim(), ok = v && starts(v, S, i), bad = plain(v).length > 1 && !ok; if (ok) good++; if (bad && !f.classList.contains('bad') && done >= 0) sfx.bad(); f.classList.toggle('ok', !!ok); f.classList.toggle('bad', bad); f.querySelector('small').hidden = !bad; if (!v) left++; });
   if (good > done && done >= 0) { sfx.word(good); if (good === nc(S)) { sfx.ready(); buzz([40, 40, 40]); } }
   if (good !== done) { done = good; ping(); }
-  const b = $('#basta'); b.classList.toggle('go', !left); b.classList.toggle('no', left > 0); b.disabled = !!sentBasta; b.innerHTML = left ? `<small>${left === 1 ? 'Falta 1' : 'Faltan ' + left}</small>${ui('chevron-right')}` : '¡BASTA!'; b.setAttribute('aria-label', left ? 'Ir al siguiente renglón vacío' : '¡Basta!'); $('#pips').innerHTML = Array.from({ length: nc(S) }, (_, i) => `<i class="${(draft[i] || '').trim() ? 'on' : ''}"></i>`).join('');
+  const b = $('#basta'); b.classList.toggle('go', !left); b.classList.toggle('no', left > 0); b.disabled = !!sentBasta; b.innerHTML = left ? `<small>${left === 1 ? 'Falta 1' : 'Faltan ' + left}</small>${ui('chevron-right')}` : '¡BASTA!'; b.setAttribute('aria-label', left ? 'Ir al siguiente renglón vacío' : '¡Basta!'); if ($('.dock').classList.toggle('full', !left) && b.dataset.f !== '1') setTimeout(() => intoView(document.activeElement), 60); b.dataset.f = left ? '0' : '1';
 }
 app.addEventListener('input', e => { const i = e.target.dataset?.i; if (i === undefined) return; if (phase() !== 'play' || now() >= S.endsAt) { e.target.value = draft[i] || ''; return; } draft[i] = e.target.value; SS('draft', { c: S.code, g: gameId(), r: S.round, a: Array.from({ length: nc(S) }, (_, j) => draft[j] || '') }); fieldState(); });
-app.addEventListener('keydown', e => { if (e.key !== 'Enter') return; const i = e.target.dataset?.i; if (i !== undefined) { e.preventDefault(); const n = $('#f' + (+i + 1)); n ? n.focus() : e.target.blur(); } else if (e.target.id === 'own') addOwn(); else if (e.target.id === 'code') join(e.target.value); else if (e.target.id === 'name') e.target.blur(); });
+app.addEventListener('keydown', e => { if (e.key !== 'Enter') return; const i = e.target.dataset?.i; if (i !== undefined) { e.preventDefault(); const N = nc(S), k = Array.from({ length: N }, (_, j) => (+i + 1 + j) % N).find(j => !(draft[j] || '').trim()); k === undefined ? e.target.blur() : k === +i ? 0 : $('#f' + k).focus(); } else if (e.target.id === 'own') addOwn(); else if (e.target.id === 'code') join(e.target.value); else if (e.target.id === 'name') e.target.blur(); });
 function askSpin() { if (!S || S.phase !== 'turn' || spinReq) return; const g = $('[data-a=spin]'); if (g) { g.disabled = true; g.textContent = 'Girando…'; } spinReq = { r: S.round, at: Date.now(), last: Date.now() }; act('spin'); }
 // también se puede girar tocando o deslizando la ruleta
 let grab = false;
@@ -3730,7 +3732,7 @@ function addOwn() { const i = $('#own'), v = i.value.trim(); if (v.length < 2) r
 /* ───────── ¡BASTA! siempre a la mano: la barra sube con el teclado ───────── */
 function dock() { const v = window.visualViewport; if (!v) return; const k = Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)); document.documentElement.style.setProperty('--kb', (k > 60 ? k : 0) + 'px'); document.body.classList.toggle('kb', k > 60); }
 window.visualViewport?.addEventListener('resize', dock); window.visualViewport?.addEventListener('scroll', dock);
-function intoView(el) { if (!el?.isConnected || document.activeElement !== el) return; const v = window.visualViewport, r = el.closest('.f').getBoundingClientRect(), d = $('.dock')?.getBoundingClientRect().height || 0, top = (v?.offsetTop || 0) + ($('.sheet')?.offsetHeight || 0) + 8, bot = (v?.offsetTop || 0) + (v?.height || innerHeight) - d - 8; if (r.bottom > bot) scrollBy({ top: r.bottom - bot, behavior: calm ? 'auto' : 'smooth' }); else if (r.top < top) scrollBy({ top: r.top - top, behavior: calm ? 'auto' : 'smooth' }); }
+function intoView(el) { if (!el?.isConnected || !el.closest('.f') || document.activeElement !== el) return; const v = window.visualViewport, r = el.closest('.f').getBoundingClientRect(), d = document.body.classList.contains('kb') && !$('.dock.full') ? 0 : $('.dock')?.offsetHeight || 0, top = (v?.offsetTop || 0) + ($('.sheet')?.offsetHeight || 0) + 8, bot = (v?.offsetTop || 0) + (v?.height || innerHeight) - d - 8; if (r.bottom > bot) scrollBy({ top: r.bottom - bot, behavior: calm ? 'auto' : 'smooth' }); else if (r.top < top) scrollBy({ top: r.top - top, behavior: calm ? 'auto' : 'smooth' }); }
 app.addEventListener('focusin', e => { if (e.target.dataset?.i !== undefined) for (const t of [60, 380]) setTimeout(() => intoView(e.target), t); });
 
 /* ───────── Campeones y podio para compartir ───────── */
@@ -3818,7 +3820,7 @@ paintBg();
 addEventListener('hashchange', () => { if (!S && !joining) { key = null; render(); } });
 
 /* Si hay una versión nueva publicada, el juego se actualiza solo (nunca a media sala) */
-const VER = 'f6b70f1434';
+const VER = '9ab75e4bd5';
 async function update() {
   if (S || joining || !/^https?:/.test(location.protocol) || document.hidden) return;
   try { const v = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).v; if (!v || v === VER || SS('nueva') === v || S || joining) return; const n = $('#name'); if (n?.value.trim()) LS('name', n.value.trim().slice(0, 14)); LS('av', me.av); SS('nueva', v); location.replace(location.pathname + '?v=' + v + location.hash); } catch {}
