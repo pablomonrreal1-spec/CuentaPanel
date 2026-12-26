@@ -25,8 +25,8 @@ html=f'''<!DOCTYPE html>
 <meta name="description" content="Una caja trae un millón y alguien va a mentir hasta el final. Juega con tus amigos desde el celular.">
 <meta property="og:title" content="Un Millón de Mentiras: te invitaron a la mesa"><meta property="og:description" content="Una caja trae un millón y alguien va a mentir hasta el final.">
 <meta property="og:image" content="{base}portada.png">
-<link rel="icon" type="image/png" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Un Millón de Mentiras"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="192x192" href="https://cdn.jsdelivr.net/gh/pablomonrreal1-spec/CuentaPanel@quien-lo-tiene/logo-app-192.png"><link rel="apple-touch-icon" sizes="180x180" href="https://cdn.jsdelivr.net/gh/pablomonrreal1-spec/CuentaPanel@quien-lo-tiene/logo-app-180.png"><link rel="manifest" href="instalar.json">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Un Millón"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>{f}{r('src/style.css')}</style></head><body>
 <div id="wrap"><header id="hud" hidden><div class="g" id="ttl"></div><div id="clk" role="timer"></div></header><ol id="rumbo" hidden aria-label="Fases del día"></ol><p id="net" class="pn" hidden>Sin conexión con la sala. Reintentando…</p><section id="mesa" aria-label="Jugadores en la mesa"></section><main id="app"></main></div>
 <nav id="bar" hidden><div></div></nav><div id="sheet" hidden role="dialog" aria-modal="true"><div></div></div><div id="fly" aria-hidden="true"></div><div id="toast" role="status"></div><div id="air" hidden></div><canvas id="fxc" aria-hidden="true"></canvas>
