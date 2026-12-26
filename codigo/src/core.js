@@ -248,7 +248,7 @@ const Core = (() => {
     if (!D.cur && t >= D.nx && t < S.t1 - 12000 && !D.sec) {
       let e = null; while (D.q.length && !e) { e = D.q.shift(); if (!vivo(e.by) || !vivo(e.to)) e = null; ch = true; }
       if (!e && c < 2 && t - D.nx > 13000) { const early = t - S.t0 < 60000, a = alive(S).filter(i => !(early && D.mute.includes(i))), mn = Math.min(...a.map(i => D.tu[i] || 0)), to = pick(a.filter(i => (D.tu[i] || 0) === mn)); if (to) { const [i] = fresh(S, 'din', 1, C.DINNER.length, i => C.DINNER[i].startsWith('{X},') && !C.DINNER[i].includes('{X} y')); e = { k: 'may', by: null, to, tx: C.DINNER[i].replaceAll('{X}', nm(S, to)).replaceAll('{Y}', nm(S, pick(alive(S).filter(j => j !== to)))) }; } }
-      if (e) { D.cur = { ...e, n: R(1e9), at: t, u: t + (e.k === 'acus' ? 28000 : 24000), cr: {} }; D.tu[e.to] = (D.tu[e.to] || 0) + 1; D.res = null; if (e.by) logD(S, t, { k: e.k, by: e.by, to: e.to }); ch = true; } }
+      if (e) { D.cur = { ...e, n: R(1e9), at: t, u: t + (e.k === 'preg' ? 24000 : 28000), cr: {} }; D.tu[e.to] = (D.tu[e.to] || 0) + 1; D.res = null; if (e.by) logD(S, t, { k: e.k, by: e.by, to: e.to }); ch = true; } }
     return ch;
   }
   /* Quién tiene la palabra en este momento (null = todos) */
