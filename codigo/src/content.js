@@ -117,7 +117,7 @@ const EVENTS = {
  inmune:{n:'Corona de inmunidad',em:'👑',t:'Quien gane el primer lugar del reto no podrá recibir votos esta noche.'},
  careo:{n:'Careo',em:'🎯',t:'Dos personas elegidas al azar tendrán que enfrentarse al empezar la cena. Mientras tanto, los demás escuchan.'},
  aire:{n:'Secretos al aire',em:'💨',t:'En la cena se leerá una respuesta del cuestionario secreto de cada quien.'},
- mueve:{n:'Pasos en la madrugada',em:'👣',t:'Alguien caminó por los pasillos. Es posible que el millón haya cambiado de caja. Revisen la suya.'},
+ mueve:{n:'Pasos en la madrugada',em:'👣',t:'Alguien caminó por los pasillos. Es posible que el millón haya cambiado de cofre. Revisen el suyo.'},
  palco:{n:'El palco decide',em:'👻',t:'Los eliminados tendrán un voto en conjunto esta noche.'},
  pares:{n:'Cara a cara',em:'👥',t:'Hoy en cada salón caben solamente dos personas.'},
  dospistas:{n:'Las dos caras',em:'✉️',t:'Hoy en el Salón de la Moneda habrá dos pistas. Una es falsa, y quien entre no sabrá cuál.'},
@@ -387,7 +387,7 @@ const MODES = { equipos:{n:'Por equipos',t:'Gana el equipo con mejor promedio. S
 const HOST = {
  lobby:['Bienvenidos. Soy el mayordomo y esta noche nadie se va sin sospechar de alguien.'],
  quiz:['Antes de repartir los cofres, contesten este cuestionario. Digan la verdad: más tarde podría usarse en su contra.','Unas preguntas sencillas. Solo yo veré las respuestas, por ahora.'],
- box:['Los cofres están en su lugar. Ábranla sin hacer gestos.','Tomen su cofre. Uno pesa más que las demás.','Es momento de mirar adentro. Cuiden su cara.'],
+ box:['Los cofres están en su lugar. Ábranlos sin hacer gestos.','Tomen su cofre. Uno pesa más que los demás.','Es momento de mirar adentro. Cuiden su cara.'],
  dawn:['Buenos días. Hay novedades sobre la mesa.','Amaneció. Alguien aquí tiene una misión secreta.','Un nuevo día, una nueva razón para desconfiar.','El desayuno está servido, junto con una sorpresa.'],
  game:['Llegó la hora del reto. El premio es la llave del Salón de la Moneda.','Dejen las sospechas un momento. Hay un reto que ganar.','Pónganse de pie. Este reto puede cambiar la noche.'],
  gres:['Tenemos ganadores. Decidan quién entrará al Salón de la Moneda.','Felicidades. Solo una persona puede cruzar esa puerta. Escójanla bien.'],
