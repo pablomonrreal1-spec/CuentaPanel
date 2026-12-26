@@ -15,6 +15,7 @@ _f={k:'data:image/webp;base64,'+b('src/fotos/%s.webp'%k) for k in ['ruleta','lot
 js=js.replace('/*FOTOS*/{}',json.dumps(_f))
 js=js.replace('/*EMBLEMA*/',r('src/emblema.svg'))
 safe=lambda s:s.replace('</script','<\\/script')
+js=js.replace('/*VOCES*/{}',open('voces.json').read() if os.path.exists('voces.json') else '{}')
 import glob
 HOOK='''if(/[?&]prueba/.test(location.search))window.__t={Safe,quit,get S(){return S},Core,Call,G,get me(){return me},ui,go(p){Core.apply(S,{k:'next',from:S.owner,r:S.k},nowS());push()},push};'''
 qr=[p for p in glob.glob('node_modules/qrcode-generator/dist/*.js') if not p.endswith('.mjs')]; qr=[p for p in qr if p.endswith('qrcode.js')][0]
