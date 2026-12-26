@@ -475,6 +475,9 @@ document.addEventListener('click', e => {
   }; A[a]?.(); render();
 });
 render();
+/* Instalado en iPhone: si la página queda debajo de la hora y el sistema no avisa cuánto mide esa franja, se aparta a mano */
+function franja() { const r = document.documentElement, d = document.createElement('i'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.append(d); const e = d.offsetHeight; d.remove(); const x = navigator.standalone && innerHeight > innerWidth && innerHeight >= screen.height - 2 && screen.height >= 800 && e < 20; r.style.setProperty('--sat', x ? '59px' : 'env(safe-area-inset-top,0px)'); }
+franja(); addEventListener('resize', franja); setTimeout(franja, 800);
 /* Los ojos del logo se mueven con el reloj, sin depender de las animaciones del celular */
 const eye0 = Date.now();
 setInterval(() => { const e = document.querySelector('.logo .pup'); if (!e || document.hidden) return; const t = ((Date.now() - eye0) % 8000) / 1000, k = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; e.setAttribute('transform', `translate(${(-14 * (k((t - 1.5) / 1.8) - k((t - 5.5) / 1.8))).toFixed(2)} 0)`); }, 33);
