@@ -32,9 +32,17 @@ const Core = (() => {
   function start(S, t) {
     const [si] = fresh(S, 'scn', 1, C.SCN.length); S.used = {}; S.scn = C.SCN[si].id;
     S.players = S.players.slice(0, MAXP); S.players.forEach(p => { p.alive = true; });
-    Object.assign(S, { day: 0, quiz: fresh(S, 'quiz', 7, C.QUIZ.length), q: {}, holder: null, chain: [], pot: 1000000, items: {}, inbox: {}, mis: {}, offer: {}, fx: {}, falsa: false, sharp: false, clues: [], pts: {}, hist: [], d: blankDay(), prev: null, votes: {}, tied: null, rv: null, fin: null, g: null, ev: null, wish: {}, bet: {}, gv: {}, moved: false, winner: null, line: '', gone: {}, order: [] });
+    Object.assign(S, { day: 0, quiz: fresh(S, 'quiz', 7, C.QUIZ.length), q: {}, holder: null, chain: [], pot: 1000000, items: {}, inbox: {}, mis: {}, offer: {}, fx: {}, falsa: false, sharp: false, clues: [], pts: {}, hist: [], d: blankDay(), prev: null, votes: {}, tied: null, rv: null, fin: null, g: null, ev: null, wish: {}, bet: {}, gv: {}, moved: false, winner: null, line: '', gone: {}, order: [], prac: null, immune: null, lastv: null, rule: '', say: [] });
     S.players.forEach(p => { S.pts[p.id] = 0; S.inbox[p.id] = []; S.items[p.id] = []; if (p.bot) S.q[p.id] = S.quiz.map(i => R(C.QUIZ[i][1].length)); });
     go(S, 'quiz', t);
+  }
+  /* ── Práctica: un reto suelto, sin cajas ni eliminados. Los que son contra la mesa se completan con jugadores de práctica ── */
+  function addBot(S, tmp) { const nme = C.BOTS.find(n => !S.players.some(q => q.name === n)); if (!nme) return false; S.players.push({ id: 'bot' + R(1e9).toString(36), name: nme, av: pick(C.AVS.filter(x => !S.players.some(q => q.av === x))), alive: true, bot: true, ...(tmp ? { tmp: 1 } : {}) }); return true; }
+  function unprac(S) { S.players = S.players.filter(p => !p.tmp); S.players.forEach(q => { q.alive = true; q.late = false; }); S.prac = null; S.paused = 0; }
+  function practice(S, id, t) {
+    const first = !S.prac; unprac(S); if (first) S.scn = pick(C.SCN).id; if (C.GAMES[id].eng) while (S.players.length < MINP && addBot(S, 1));
+    Object.assign(S, { prac: id, day: 0, quiz: [], q: {}, holder: null, pot: 0, items: {}, inbox: {}, mis: {}, offer: {}, pts: {}, hist: [], clues: [], d: blankDay(), votes: {}, tied: null, rv: null, fin: null, ev: null, wish: {}, bet: {}, gv: {}, den: {}, wq: {}, immune: null, lastv: null, rule: '', cat: null, falls: {}, say: [], winner: null });
+    S.players.forEach(p => { S.pts[p.id] = 0; S.inbox[p.id] = []; S.items[p.id] = []; }); S.force = id; go(S, 'game', t); S.force = null; S.line = '';
   }
   const mult = S => PACE[S.cfg.pace] || 1;
   function setT(S, t, s) { S.t0 = t; S.t1 = t + Math.round(s * 1000); }
@@ -52,7 +60,7 @@ const Core = (() => {
       case 'dawn': dawn(S); setT(S, t, 45); break;
       case 'game': mkGame(S, false); setT(S, t, 11 + S.g.s + 2); break;
       case 'fgame': mkGame(S, true); setT(S, t, 11 + S.g.s + 2); break;
-      case 'gres': envelopes(S); setT(S, t, 28); break;
+      case 'gres': if (S.prac) { S.t0 = t; S.t1 = 0; S.line = ''; break; } envelopes(S); setT(S, t, 28); break;
       case 'talk': S.d.room = {}; alive(S).forEach(i => { S.d.room[i] = -1; S.d.visit[i] = []; S.d.sec[i] = { solo: 0, hall: 0, crowd: 0, w: {} }; }); S.gc = shuf(Object.keys(C.GHOST)).slice(0, 3); S.gv = {}; S.lastT = t; setT(S, t, 180 * m); break;
       case 'dinner': dinner(S, t, m); break;
       case 'vote': if (!S.tied) settle(S); S.votes = {}; S.why = {}; setT(S, t, S.tied ? 40 : 50); break;
@@ -159,7 +167,7 @@ const Core = (() => {
   /* ── Retos ── */
   function mkGame(S, fin) {
     const a = alive(S), n = a.length, [id] = S.force ? [S.force] : freshKey(S, 'game', 1, gameKeys, k => fin ? !C.GAMES[k].eng && !C.GAMES[k].az && k !== 'quien' : S.day % 3 === 2 ? C.GAMES[k].az : k !== 'trato' || n >= 4);
-    let mode = id === 'pulso' ? 'equipos' : fin || C.GAMES[id].eng ? 'solo' : pick(n >= 6 && n % 2 === 0 ? ['equipos', 'equipos', 'parejas', 'solo'] : n >= 4 ? ['equipos', 'equipos', 'solo'] : ['solo']);
+    let mode = id === 'pulso' ? 'equipos' : S.prac || fin || C.GAMES[id].eng ? 'solo' : pick(n >= 6 && n % 2 === 0 ? ['equipos', 'equipos', 'parejas', 'solo'] : n >= 4 ? ['equipos', 'equipos', 'solo'] : ['solo']);
     const s = shuf(a), teams = mode === 'equipos' ? (k => Array.from({ length: k }, (_, i) => s.filter((_, j) => j % k === i)))(n >= 9 && id !== 'pulso' ? 3 : 2) : mode === 'parejas' ? Array.from({ length: n / 2 }, (_, i) => s.slice(i * 2, i * 2 + 2)) : null;
     S.g = { id, mode, teams, day: S.day, fin, s: C.GAMES[id].s, data: gen(S, id), score: {}, ans: {}, rank: null, win: null, ...(id === 'camino' ? { pos: Object.fromEntries(a.map(i => [i, 0])), rl: {}, go: [], log: '' } : {}), ...(id === 'pulso' ? { tp: {} } : {}), ...(id === 'bomba' ? { bo: { h: null, n: 0, ex: null, r: 0 }, bm: {}, ps: {}, boom: 0 } : {}) };
   }
@@ -284,7 +292,7 @@ const Core = (() => {
 
   /* ── Avance del tiempo ── */
   function end(S, t) {
-    const n = alive(S).length; if (S.phase !== 'end' && S.phase !== 'lobby' && n <= 1) { if (!S.holder) newHolder(S); S.fin = S.fin || { rank: alive(S), log: [], step: 1 }; S.holder = alive(S)[0] || S.holder; if (S.phase !== 'open') return go(S, 'open', t); }
+    const n = alive(S).length; if (S.prac) { if (S.phase === 'game') { rankGame(S); go(S, 'gres', t); } return; } if (S.phase !== 'end' && S.phase !== 'lobby' && n <= 1) { if (!S.holder) newHolder(S); S.fin = S.fin || { rank: alive(S), log: [], step: 1 }; S.holder = alive(S)[0] || S.holder; if (S.phase !== 'open') return go(S, 'open', t); }
     switch (S.phase) {
       case 'quiz': S.players.forEach(p => { const q = S.q[p.id] || (S.q[p.id] = []); S.quiz.forEach((qi, i) => { if (q[i] == null) q[i] = R(C.QUIZ[qi][1].length); }); }); return go(S, 'box', t);
       case 'box': return go(S, n <= 3 ? 'fgame' : 'dawn', t);
@@ -302,7 +310,7 @@ const Core = (() => {
   }
   const actors = S => S.phase === 'quiz' || S.phase === 'end' ? S.players.map(p => p.id) : alive(S);
   function tick(S, t, on = () => true) { // regresa true si algo cambió
-    if (S.phase === 'lobby' || S.phase === 'end' || S.paused) return false; let ch = false;
+    if (S.phase === 'lobby' || S.phase === 'end' || S.paused || (S.prac && S.phase === 'gres')) return false; let ch = false;
     if (S.phase === 'talk' && t - S.lastT >= 1000) {
       const dt = Math.min(5, (t - S.lastT) / 1000); S.lastT = t; const d = S.d, by = {}; for (const i in d.room) if (P(S, i)?.alive) (by[d.room[i]] = by[d.room[i]] || []).push(i);
       for (const r in by) for (const i of by[r]) { const s = d.sec[i]; if (!s) continue; if (+r < 0) { s.hall += dt; continue; } const o = by[r].filter(x => x !== i); if (!o.length) s.solo += dt; if (o.length === 1) { s.w2 = s.w2 || {}; s.w2[o[0]] = (s.w2[o[0]] || 0) + dt; } if (o.length >= 2) s.crowd += dt; o.forEach(x => s.w[x] = (s.w[x] || 0) + dt); }
@@ -328,7 +336,7 @@ const Core = (() => {
     if (S.phase === 'game' && s > 11) { if (S.g.id === 'pulso') { S.g.tp[id] = (S.g.tp[id] || 0) + (z(.75) ? 1 : 0); return false; } if (S.g.id === 'bomba') return S.g.bo.h === id && z(.07) ? act({ k: 'pass', to: pick(a.filter(i => i !== id)) }) : false; }
     switch (S.phase) {
       case 'quiz': case 'box': case 'dawn': case 'gres': if (!S.rdy[id] && s > 4 && z(.05)) { S.rdy[id] = 1; if (S.phase === 'gres' || S.phase === 'dawn') { const pk = S.items[id]; if (pk.includes('falsa')) act({ k: 'use', it: 'falsa' }); } return true; } return false;
-      case 'game': case 'fgame': if (S.g.score[id] == null && S.g.ans[id] == null && s > 18 && z(.02)) { if (S.g.id === 'camino') return act({ k: 'roll' }); if (S.g.id === 'subasta') { let r = 100; return act({ k: 'ans', a: S.g.data.map(() => { const b = R(Math.max(1, r)); r -= b; return b; }) }); } if (S.g.id === 'trato') return act({ k: 'ans', a: pick(['c', 'r']) }); if (S.g.id === 'mayoria') return act({ k: 'ans', a: S.g.data.map(() => R(2)) }); if (S.g.id === 'unico') return act({ k: 'ans', a: 1 + R(9) }); return act({ k: 'score', s: 15 + R(75) }); } return false;
+      case 'game': case 'fgame': if (S.g.score[id] == null && S.g.ans[id] == null && (s > 18 && z(.02) || S.prac && s > 12 && S.players.every(q => q.bot || !q.alive || S.g.score[q.id] != null || S.g.ans[q.id] != null))) { if (S.g.id === 'camino') return act({ k: 'roll' }); if (S.g.id === 'subasta') { let r = 100; return act({ k: 'ans', a: S.g.data.map(() => { const b = R(Math.max(1, r)); r -= b; return b; }) }); } if (S.g.id === 'trato') return act({ k: 'ans', a: pick(['c', 'r']) }); if (S.g.id === 'mayoria') return act({ k: 'ans', a: S.g.data.map(() => R(2)) }); if (S.g.id === 'unico') return act({ k: 'ans', a: 1 + R(9) }); return act({ k: 'score', s: 15 + R(75) }); } return false;
       case 'talk': if (z(.012)) return act({ k: 'room', to: pick([-1, ...S.d.open]) }); if (z(.0015)) return act({ k: 'note', tx: pick(C.NOTES).replaceAll('{X}', nm(S, pick(a.filter(i => i !== id)))) }); return false;
       case 'dinner': { if (S.cat && ![S.cat.by, S.cat.to].includes(id) && z(.02)) return act({ k: 'catok', n: S.cat.n, ok: z(.7) }); if (S.rule && !S.cat && z(.0006)) return act({ k: 'catch', to: pick(a.filter(i => i !== id)) }); if (S.mis[id] && !S.mis[id].auto && !S.mis[id].claim && z(.001)) return act({ k: 'claim', to: pick(a.filter(i => i !== id)) }); if (!S.den[id] && z(.0004)) return act({ k: 'den', to: pick(a.filter(i => i !== id)) }); if (S.den[id] && S.den[id].res == null && z(.01)) return act({ k: 'denp', i: R(5) }); if (z(.006)) return act({ k: 'point', to: pick(a.filter(i => i !== id)) }); if (!S.rdy[id] && s > L * .5 && z(.02)) return act({ k: 'ready' }); return false; }
       case 'vote': { const wq = S.wq[id]?.[0]; if (wq && s > 3 && z(.03)) return act({ k: 'wit', n: wq.n, ok: z(.8) }); if (S.offer[id] && z(.05)) return act({ k: 'take', it: pick(S.offer[id]) }); const u = S.items[id].find(i => ['escudo', 'doble', 'espia'].includes(i)); if (u && !S.votes[id] && z(.02)) return act({ k: 'use', it: u }); if (canVote(S, id) && !S.votes[id] && s > 5 && z(.03)) { const tg = targets(S).filter(i => i !== id), pt = S.d.pt[id]; if (tg.length) return act({ k: 'vote', to: tg.includes(pt) && z(.6) ? pt : pick(tg), why: R(C.REASONS.length) }); } return false; }
@@ -356,9 +364,11 @@ const Core = (() => {
     if (boss) switch (m.k) {
       case 'kick': return m.id !== S.owner && drop(m.id);
       case 'cfg': if (ph !== 'lobby') return false; if (PACE[m.pace]) S.cfg.pace = m.pace; if (typeof m.bible === 'boolean') S.cfg.bible = m.bible; return true;
-      case 'bot': { if (ph !== 'lobby' || S.players.length >= MAXP) return false; const nme = C.BOTS.find(n => !S.players.some(q => q.name === n)); if (!nme) return false; S.players.push({ id: 'bot' + R(1e9).toString(36), name: nme, av: pick(C.AVS.filter(x => !S.players.some(q => q.av === x))), alive: true, bot: true }); return true; }
+      case 'bot': { if (ph !== 'lobby' || S.players.length >= MAXP) return false; return addBot(S); }
+      case 'prac': if (!C.GAMES[m.g] || m.g === 'quien' || !(ph === 'lobby' || S.prac)) return false; practice(S, m.g, t); return true;
+      case 'ya': { const d = 8000 - (t - S.t0); if (!S.prac || ph !== 'game' || S.paused || d < 300) return false; S.t0 -= d; S.t1 -= d; return true; }
       case 'start': if (!['lobby', 'end'].includes(ph) || S.players.length < MINP) return false; start(S, t); return true;
-      case 'lobby': if (ph === 'lobby') return false; S.phase = 'lobby'; S.k++; S.paused = 0; S.players.forEach(q => { q.alive = true; q.late = false; }); return true;
+      case 'lobby': if (ph === 'lobby') return false; S.phase = 'lobby'; S.k++; unprac(S); S.players.forEach(q => { q.alive = true; q.late = false; }); return true;
       case 'next': if (m.r !== S.k || ['lobby', 'end'].includes(ph)) return false; if (S.paused) { S.paused = 0; } end(S, t); return true;
       case 'more': if (!S.t1 || ['lobby', 'end', 'reveal', 'open', 'game', 'fgame'].includes(ph)) return false; S.t1 += 30000; return true;
       case 'pause': if (['lobby', 'end'].includes(ph)) return false; if (S.paused) { const g = t - S.paused; S.t0 += g; S.t1 += g; if (S.lastT) S.lastT += g; S.paused = 0; } else S.paused = t; return true;
@@ -409,7 +419,7 @@ const Core = (() => {
     if (S.phase === 'dinner' && S.din?.mute?.includes(x) && ((S.paused || t) - S.t0) < 60000) return false; const f = floor(S, t); if (f) return f.ids.includes(x); return true;
   }
   /* ── Lo que puede ver cada quien ── */
-  const PUB = ['v', 'code', 'epoch', 'seq', 'k', 'hostId', 'owner', 'phase', 't0', 't1', 'paused', 'day', 'cfg', 'scn', 'players', 'ack', 'rdy', 'gone', 'quiz', 'pot', 'tied', 'ev', 'line', 'immune', 'lastv', 'rule', 'cat', 'falls', 'din', 'say', 'gc'];
+  const PUB = ['v', 'code', 'epoch', 'seq', 'k', 'hostId', 'owner', 'phase', 't0', 't1', 'paused', 'day', 'cfg', 'scn', 'players', 'ack', 'rdy', 'gone', 'quiz', 'pot', 'tied', 'ev', 'line', 'immune', 'lastv', 'rule', 'cat', 'falls', 'din', 'say', 'gc', 'prac'];
   const END = ['holder', 'winner', 'chain', 'hist', 'pts'];
   function pubView(S) {
     const o = {}, end = S.phase === 'end'; for (const k of end ? [...PUB, ...END] : PUB) if (S[k] !== undefined) o[k] = S[k];
