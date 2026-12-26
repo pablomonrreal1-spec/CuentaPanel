@@ -250,3 +250,13 @@ summary{display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit
 
 .apert{text-align:center;padding:14px 0 4px}.apert .box{width:min(250px,62vw)}.apert .placa{width:max-content;min-width:150px;font-size:18px;padding:6px 18px}.apert p{font-size:28px;margin-top:10px}.apert.gano p{color:var(--ac)}.apert .shake{animation-duration:.32s}.cof3.fila{padding:4px 12px}.cof3.fila>*{transform:none}
 #toast{top:calc(92px + var(--sat))}#carta{background:rgba(5,16,13,.93)}#mesa[hidden]{display:none}
+
+/* ── Cena por tiempos, pactos y misiones ── */
+.tiempos{display:flex;list-style:none;margin:0;padding:0;gap:6px}.tiempos li{flex:1;text-align:center;font-size:15px;font-weight:700;padding:7px 2px;border-radius:9px;color:var(--mu);box-shadow:inset 0 -3px 0 var(--ln)}.tiempos .on{color:var(--ac);box-shadow:inset 0 -3px 0 var(--ac)}.tiempos .ya{opacity:.6}
+.foco h3{color:#8a2f1c}.foco .av3{font-size:34px;line-height:1}.foco .cta{font-size:25px;min-width:36px;text-align:right;font-variant-numeric:tabular-nums}.foco.k-acus{box-shadow:0 0 0 3px #b3322b}.foco .row .btn{flex:1}.bal{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.bal i{background:#2f7a45}.bal u{background:#b3322b}
+.row.acc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row.acc.tres{grid-template-columns:repeat(3,1fr)}.acc .btn{width:100%;min-width:0;font-size:16px;padding-left:6px;padding-right:6px}.acc.tres .btn{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:9px 4px;font-size:16px;line-height:1.15;min-height:78px}.acc.tres small{font-size:13px;font-weight:600;opacity:.8}.emos{justify-content:space-between;gap:2px}.emos .ico{width:40px;height:44px;background:none}
+.prop{box-shadow:inset 0 0 0 2px var(--ac)}.prop .btn{flex:1}.mark2{font-weight:700;font-size:18px}
+.pers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pers button{border:0;font:inherit;font-weight:700;font-size:16px;color:inherit;background:var(--pn);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:82px;overflow-wrap:anywhere}.pers span{font-size:30px;line-height:1.1}.pers .on{background:var(--ac);color:#1c1305}
+.ava{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;color:#7a5a2c}.ava.si{color:#1f6b39}.ava .i{width:22px;height:22px;flex:none}.barra{display:block;width:100%;height:8px;border-radius:4px;background:rgba(42,28,18,.15);overflow:hidden}.barra i{display:block;height:100%;background:#8a2f1c}#tira .ava{justify-content:flex-start;font-size:16px}
+.t.voz{outline:3px solid var(--ac);outline-offset:2px;border-radius:14px}
+#toast{top:calc(112px + var(--sat))}
