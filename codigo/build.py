@@ -2,7 +2,7 @@ import base64,re,sys,json
 r=lambda p:open(p,encoding='utf8').read()
 b=lambda p:base64.b64encode(open(p,'rb').read()).decode()
 f="@font-face{font-family:Limelight;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}@font-face{font-family:'Albert Sans';font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}"%(b('node_modules/@fontsource/limelight/files/limelight-latin-400-normal.woff2'),b('node_modules/@fontsource-variable/albert-sans/files/albert-sans-latin-wght-normal.woff2'))
-js='\n'.join(r('src/'+x) for x in ['icons.js','content.js','core.js','fx.js','games1.js','games2.js','app.js'])
+js='\n'.join(r('src/'+x) for x in ['icons.js','content.js','core.js','fx.js','games1.js','games2.js','games3.js','app.js'])
 js=re.sub(r"^if \(typeof module.*$","",js,flags=re.M)
 if len(sys.argv)>2: js=re.sub(r"/\*BROKERS\*/.*?/\*END\*/",json.dumps([sys.argv[2]]),js,flags=re.S)
 _src=r('src/icons.js')+r('src/app.js')

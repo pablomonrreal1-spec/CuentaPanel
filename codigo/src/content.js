@@ -343,8 +343,8 @@ const GAMES = {
  stroop:{n:'Colores mentirosos',em:'🎨',s:45,t:'Toca el color de la tinta. La palabra intentará engañarte.'},
  billetes:{n:'Lluvia de billetes',em:'💸',s:55,t:'Los billetes pasan un instante. Calcula cuántos viste.'},
  botellas:{n:'Botellas marcadas',em:'🍾',s:68,t:'Suma solo las botellas del color que se pide. En las últimas rondas se tapan después de unos segundos.'},
- monedas:{n:'Monedas a las copas',em:'🏆',s:55,t:'Mantén presionado para tomar fuerza y suelta para lanzar. Tienes diez monedas y las copas se hacen más chicas.'},
- aguja:{n:'Hilo en la aguja',em:'🪡',s:52,t:'Mueve el dedo hacia arriba y hacia abajo para pasar el hilo por cada aguja. El ojo se cierra cada vez más.'},
+ monedas:{n:'Monedas a las copas',em:'🏆',s:55,t:'La fuerza sube y baja sola: suelta en el momento justo. El viento empuja la moneda y las copas empiezan a moverse.'},
+ aguja:{n:'Hilo en la aguja',em:'🪡',s:52,t:'Mantén presionado para subir el hilo y suelta para bajarlo. Pásalo por cada aguja; los ojos se cierran y al final se mueven.'},
  camino:{n:'El camino de los dados',em:'🎲',s:58,az:1,eng:1,t:'Todos en el mismo tablero. Lanza cada vez que puedas y cuidado con las casillas. Quien llegue primero gana inmunidad; quien quede al último empieza la noche con un voto en contra.'},
  pulso:{n:'Estira y afloja',em:'🪢',s:24,eng:1,t:'Dos equipos, una cuerda. Toca el botón lo más rápido que puedas y jala con los tuyos.'},
  bomba:{n:'La papa caliente',em:'💣',s:66,eng:1,t:'Una bomba pasa de mano en mano. Si te toca, resuelve la cuenta y aviéntasela a alguien. Nadie sabe cuándo explota.'},
@@ -362,7 +362,22 @@ const GAMES = {
  cofres:{n:'Cofres con trampa',em:'🧰',s:62,az:1,t:'Hay nueve cofres y dos tienen trampa. Abre los que te atrevas y plántate antes de caer.'},
  oferta:{n:'La oferta del mayordomo',em:'🤵',s:56,az:1,t:'Elige un maletín. El mayordomo abrirá otros dos y te hará una oferta. ¿La aceptas o te quedas con el tuyo?'},
  carrera:{n:'Carrera de tortugas',em:'🐢',s:50,az:1,t:'Apuéstale a una tortuga. Todos ven la misma carrera. Las menos favoritas pagan más.'},
- parejas:{n:'Memoria de las cajas',em:'🎴',s:75,t:'Encuentra todas las parejas con los menos intentos posibles.'}
+ parejas:{n:'Memoria de las cajas',em:'🎴',s:75,t:'Encuentra todas las parejas con los menos intentos posibles.'},
+ caidas:{n:'¿Cuántas se caen?',em:'🍾',s:62,az:1,t:'Pon botellas de vino en la tabla y hazla temblar. Las que queden en pie te dan puntos, pero mientras más pongas, más se caen.'},
+ traga:{n:'Tragamonedas',em:'🎰',s:62,az:1,t:'Tienes 50 fichas y ocho tiros. Elige cuánto apostar y jala la palanca. Tres iguales pagan más.'},
+ clavos:{n:'La bola y los clavos',em:'🔵',s:58,az:1,t:'Suelta seis bolas y mira cómo rebotan. Las casillas de las orillas valen más.'},
+ cubilete:{n:'Cubilete',em:'🎲',s:75,az:1,t:'Tres manos con cinco dados. Guarda los que te sirvan y vuelve a tirar hasta dos veces para formar la mejor mano.'},
+ poker:{n:'Póker de cambio',em:'🃏',s:72,az:1,t:'Recibes cinco cartas. Guarda las que quieras y cambia las demás una sola vez. Son cuatro manos.'},
+ fortuna:{n:'Rueda de la fortuna',em:'🎡',s:70,az:1,t:'Gira y junta puntos las veces que quieras. Guárdalos a tiempo, porque si cae en quiebra pierdes la ronda.'},
+ raspa:{n:'Raspadito',em:'🎟️',s:56,az:1,t:'Tienes cuatro boletos. Ráspalos con el dedo y encuentra tres figuras iguales.'},
+ globo:{n:'El globo',em:'🎈',s:64,az:1,t:'El globo crece y vale más a cada segundo. Cobra antes de que truene. Todos tienen los mismos seis globos.'},
+ sorteo:{n:'Sorteo de medianoche',em:'🔮',s:52,az:1,t:'Escoge seis números del 1 al 24. Juegan en tres sorteos y cada acierto suma.'},
+ bolita:{n:'¿Dónde quedó la bolita?',em:'🥤',s:62,t:'La bolita se esconde bajo un vaso y los vasos se mueven, cada vez más rápido. No la pierdas de vista.'},
+ torre:{n:'La torre de billetes',em:'💵',s:58,t:'Suelta cada fajo justo encima del anterior. Lo que sobresale se corta. Tienes tres oportunidades.'},
+ mesero:{n:'El mesero',em:'🧑‍🍳',s:72,t:'Memoriza qué pidió cada persona de la mesa y contesta sin equivocarte.'},
+ balanza:{n:'La balanza',em:'⚖️',s:70,t:'Mira las balanzas y deduce cuál pesa más o cuál pesa menos.'},
+ botin:{n:'El botín se reparte',em:'💰',s:40,eng:1,t:'Tres noches, cuatro cuartos con dinero. Quienes entren al mismo cuarto se lo reparten. ¿Vas por el más grande o por el que nadie quiere?'},
+ manos:{n:'Piedra, papel o tijera',em:'✌️',s:34,eng:1,t:'Elige tus cinco tiros. Se enfrentan con los de todos los demás al mismo tiempo.'}
 };
 const RULE = ['Prohibido decir «sí».','Prohibido decir «no».','Prohibido decir «millón» o «millonario».','Prohibido decir «yo».','Prohibido decir «votar» en cualquiera de sus formas.','Prohibido decir nombres. Usen apodos o descripciones.','Prohibido decir «dinero».','Prohibido reírse.','Prohibido decir «la verdad».','Prohibido decir «creo».','Prohibido decir «pero».','Prohibido hacer preguntas.','Todos se hablan de usted.','Antes de acusar hay que decir «con todo respeto».','Prohibido decir «caja».','Prohibido decir «porque».','Prohibido decir números.','Quien interrumpa rompe la regla.','Hay que decir «mayordomo» al terminar cada acusación.','Prohibido decir «inocente».','Prohibido decir «confianza» o «confiar».','Prohibido decir «este…», «o sea» y «eh…».'];
 const YEARS = [['Colón llega a América',1492],['Cae Tenochtitlan',1521],['Se publica la primera parte del Quijote',1605],['Independencia de Estados Unidos',1776],['Toma de la Bastilla',1789],['Empieza la Independencia de México',1810],['Se consuma la Independencia de México',1821],['Batalla de Puebla',1862],['Patente del teléfono de Bell',1876],['Se inaugura la Torre Eiffel',1889],['Primeros Juegos Olímpicos modernos',1896],['Empieza la Revolución mexicana',1910],['Se hunde el Titanic',1912],['Empieza la Primera Guerra Mundial',1914],['Constitución mexicana vigente',1917],['Termina la Segunda Guerra Mundial',1945],['Las mexicanas obtienen el voto federal',1953],['Olimpiadas de México',1968],['Primer ser humano en la Luna',1969],['Primer Mundial de futbol en México',1970],['Gran sismo de la Ciudad de México',1985],['Cae el Muro de Berlín',1989],['Se funda Facebook',2004],['Se crea YouTube',2005],['Sale a la venta el primer iPhone',2007],['Lutero publica sus 95 tesis',1517]];
