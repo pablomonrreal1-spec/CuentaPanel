@@ -263,7 +263,7 @@ function pracRes() {
 }
 const tabla = g => g.rank.map((i, k) => `<div class="row"><b style="width:22px" class="ac">${k + 1}</b><div class="g"><div class="row"><span class="g">${esc(nm(i))}</span><span>${g.score[i]}</span></div><div class="bar"><i style="width:${g.score[i]}%"></i></div></div></div>`).join('');
 const FOTOS = /*FOTOS*/{};
-const PASOS = [['treasure-chest', 'Abre tu cofre en secreto', 'Solo una guarda el millón. Si es la tuya, disimula.'], ['poker-chip', 'Gana el reto del día', 'Los ganadores mandan a alguien al Salón de la Moneda, donde hay una pista o una ventaja.'], ['door-open', 'Habla en privado', 'Entra a un salón. Solo te oye quien esté contigo.'], ['fork-knife', 'Siéntate a la cena', 'Todos preguntan, acusan y se defienden.'], ['check-square', 'Vota', 'Quien sale abre su cofre frente a la mesa. Los tres últimos se juegan el millón.']];
+const PASOS = [['treasure-chest', 'Abre tu cofre en secreto', 'Solo uno guarda el millón. Si es el tuyo, disimula.'], ['poker-chip', 'Gana el reto del día', 'Los ganadores mandan a alguien al Salón de la Moneda, donde hay una pista o una ventaja.'], ['door-open', 'Habla en privado', 'Entra a un salón. Solo te oye quien esté contigo.'], ['fork-knife', 'Siéntate a la cena', 'Todos preguntan, acusan y se defienden.'], ['check-square', 'Vota', 'Quien sale abre su cofre frente a la mesa. Los tres últimos se juegan el millón.']];
 const V = {
   home() {
     const b = ui.busy ? 'disabled' : '';
@@ -290,7 +290,7 @@ const V = {
   box() {
     const rich = S.holder === me.id, a = mine();
     if (!a) return lead('Revisan sus cofres', 'Alguien acaba de encontrar algo… o todo sigue igual.') + LID(false, false, 'shake') + ghostBox();
-    return lead(S.day ? 'Revisa tu cofre otra vez' : 'Tu cofre', S.day ? 'El dinero pudo cambiar de lugar.' : 'Solo una trae el millón. Que nadie vea tu pantalla.') + `<button class="pap hold" data-hold="box" style="border:0;font:inherit;padding-top:24px">${LID(rich, held('box'))}<b class="mark c">${held('box') ? (rich ? `¡Tienes ${money(S.pot)}!` : 'Está vacío') : 'Mantén presionado para abrir'}</b>${held('box') ? `<span class="mu c">${rich ? 'Miente, desvía sospechas y llega a la final con el cofre en tus manos.' : 'Encuentra al millonario y vota por él en la cena.'}</span>` : ''}</button>` + (S.rdy[me.id] ? wait2() : btn('ready', 'Ya lo vi', '', ui.seenBox === S.k ? '' : 'disabled'));
+    return lead(S.day ? 'Revisa tu cofre otra vez' : 'Tu cofre', S.day ? 'El dinero pudo cambiar de lugar.' : 'Solo uno trae el millón. Que nadie vea tu pantalla.') + `<button class="pap hold" data-hold="box" style="border:0;font:inherit;padding-top:24px">${LID(rich, held('box'))}<b class="mark c">${held('box') ? (rich ? `¡Tienes ${money(S.pot)}!` : 'Está vacío') : 'Mantén presionado para abrir'}</b>${held('box') ? `<span class="mu c">${rich ? 'Miente, desvía sospechas y llega a la final con el cofre en tus manos.' : 'Encuentra al millonario y vota por él en la cena.'}</span>` : ''}</button>` + (S.rdy[me.id] ? wait2() : btn('ready', 'Ya lo vi', '', ui.seenBox === S.k ? '' : 'disabled'));
   },
   dawn() {
     const e = EVENTS[S.ev];
