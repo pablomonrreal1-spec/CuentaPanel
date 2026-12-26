@@ -77,6 +77,7 @@ input:focus,input:focus-visible{outline:0;border-color:var(--blue);box-shadow:0 
 .top{display:flex;align-items:center;gap:8px;min-height:44px}
 .ico{width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(#fff,#f1ecfa);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 1px 2px rgba(28,18,51,.2),0 6px 12px -6px rgba(28,18,51,.5)}
 .ico:active{transform:scale(.92)}
+body.mudo [data-a=mute]{background:var(--yel);animation:beat .7s ease-in-out infinite}
 .chip{background:rgba(28,18,51,.82);color:#fff;border-radius:99px;padding:8px 15px;font-weight:800;font-size:14.5px;white-space:nowrap;line-height:1.25}
 .chip b{font:400 17px var(--d);letter-spacing:.06em;margin-left:3px}
 /* inicio */
@@ -3006,28 +3007,49 @@ const ui = k => `<svg class="u" viewBox="0 0 24 24" aria-hidden="true">${UI[k] |
 // nivel: 2 = música y efectos, 1 = solo efectos, 0 = sin sonido
 let ac, out, hiss, snd = LS('snd') ?? (LS('mute') ? 0 : 2);
 // En iPhone el audio web se calla con el modo silencio: se pide sesión de reproducción y se mantiene un audio mudo en marcha
-let quiet, stuck = 0;
+let quiet, stale = false, worked = false, clockAt = 0, clockSeen = 0, dead = 0, asked = 0, hissData = null, held = [], sess = '';
+const GESTO = new Set(['touchend', 'click', 'keydown']);
 function keepAlive() {
-  try { if (navigator.audioSession) navigator.audioSession.type = Voice.on && Voice.stream ? 'play-and-record' : snd || Voice.on ? 'playback' : 'auto'; } catch {}
+  // cambiar el tipo de sesión corta el audio un instante: solo se hace cuando de verdad cambia
+  const want = Voice.on && Voice.stream ? 'play-and-record' : snd || Voice.on ? 'playback' : 'auto'; if (want !== sess) { sess = want; try { if (navigator.audioSession) navigator.audioSession.type = want; } catch {} }
   if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
   if (!quiet) { const n = 4000, h = [82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, 64, 31, 0, 0, 64, 31, 0, 0, 1, 0, 8, 0, 100, 97, 116, 97, 0, 0, 0, 0], w = (o, v) => { h[o] = v & 255; h[o + 1] = v >> 8 & 255; }; w(4, n + 36); w(40, n);
     quiet = document.createElement('audio'); quiet.loop = true; quiet.preload = 'auto'; quiet.setAttribute('playsinline', ''); quiet.setAttribute('x-webkit-airplay', 'deny'); quiet.src = 'data:audio/wav;base64,' + btoa(String.fromCharCode(...h) + '\x80'.repeat(n)); }
   if (snd && !document.hidden) { if (quiet.paused) quiet.play().catch(() => {}); } else quiet.pause();
 }
+function build() {
+  try { ac?.close().catch(() => {}); } catch {}
+  const mine = ac = new (window.AudioContext || window.webkitAudioContext)(), c = ac.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 12; c.attack.value = .002; c.release.value = .12; out = ac.createGain(); out.gain.value = 3.2; out.connect(c).connect(ac.destination);
+  const n = ac.sampleRate; if (hissData?.length !== n) { hissData = new Float32Array(n); for (let k = 0; k < n; k++) hissData[k] = Math.random() * 2 - 1; } hiss = ac.createBuffer(1, n, n); hiss.getChannelData(0).set(hissData);
+  ac.onstatechange = () => { if (ac === mine) flush(); }; stale = false; dead = 0; clockAt = 0; clockSeen = Date.now(); beatKey = '';
+}
+const wakeUp = () => { ac.resume()?.then?.(flush, () => {}); const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0); };
+function flush() { if (!canPlay()) return; worked = true; asked = 0; const h = held, t = Date.now(); held = []; h.forEach(([at, f]) => { if (t - at < 700) f(); }); }
+const hold = f => { if (snd && !document.hidden && held.length < 60) held.push([Date.now(), f]); };
 function audioOn(ev) {
   Voice.kick();
   try {
     keepAlive();
-    if (ac && ac.state !== 'running' && ev?.type === 'click' && ++stuck > 2) { ac.close().catch(() => {}); ac = null; stuck = 0; }
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 12; c.attack.value = .002; c.release.value = .12; out = ac.createGain(); out.gain.value = 3.2; out.connect(c).connect(ac.destination); hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hiss.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1; }
-    if (ac.state !== 'running') { ac.resume()?.catch?.(() => {}); const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0); } else stuck = 0;
+    // tras volver de otra app, el iPhone puede decir que suena y estar mudo: con el primer toque se arma de nuevo
+    if (!ac || ((stale || dead) && GESTO.has(ev?.type))) build();
+    if (ac.state !== 'running') wakeUp(); else flush();
   } catch {}
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) quiet?.pause(); else if (ac) audioOn(); });
+const spoil = () => { stale = true; quiet?.pause(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) spoil(); else if (ac) audioOn(); });
+addEventListener('pagehide', spoil); addEventListener('pageshow', () => { if (ac) audioOn(); });
+/* Vigila que el audio avance de verdad; si no se puede recuperar solo, pide un toque */
+setInterval(() => {
+  if (!ac || !snd || document.hidden) return; const t = Date.now();
+  if (ac.state === 'running') { if (ac.currentTime !== clockAt) { clockAt = ac.currentTime; clockSeen = t; if (!stale) dead = 0; } else if (t - clockSeen > 1500) dead = 1; }
+  else { if (!dead) try { wakeUp(); } catch {} if (t - clockSeen > 1500) dead = 1; }
+  const need = worked && (dead || stale); document.body.classList.toggle('mudo', !!need);
+  if (need && S && t - asked > 45000 && (stale || t - clockSeen > 1200)) { asked = t; toast('Toca la pantalla para recuperar el sonido'); }
+}, 500);
 const canPlay = () => snd && ac && ac.state === 'running' && !document.hidden;
 const env = (g, t, d) => { const v = ac.createGain(); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .008); v.gain.exponentialRampToValueAtTime(.0001, t + d); return v; };
-const beep = (f, d = .08, type = 'square', g = .05, when = 0, to = 0) => { if (!canPlay()) return; try { const o = ac.createOscillator(), t = ac.currentTime + Math.max(0, when); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); o.connect(env(g, t, d)).connect(out); o.start(t); o.stop(t + d + .02); } catch {} };
-const noise = (d, g, when = 0, f = 1800, kind = 'bandpass') => { if (!canPlay()) return; try { const b = ac.createBufferSource(), q = ac.createBiquadFilter(), t = ac.currentTime + Math.max(0, when); b.buffer = hiss; b.loop = true; q.type = kind; q.frequency.value = f; b.connect(q).connect(env(g, t, d)).connect(out); b.start(t, Math.random() * .5); b.stop(t + d + .02); } catch {} };
+const beep = (f, d = .08, type = 'square', g = .05, when = 0, to = 0) => { if (!canPlay()) return hold(() => beep(f, d, type, g, when, to)); try { const o = ac.createOscillator(), t = ac.currentTime + Math.max(0, when); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); o.connect(env(g, t, d)).connect(out); o.start(t); o.stop(t + d + .02); } catch {} };
+const noise = (d, g, when = 0, f = 1800, kind = 'bandpass') => { if (!canPlay()) return hold(() => noise(d, g, when, f, kind)); try { const b = ac.createBufferSource(), q = ac.createBiquadFilter(), t = ac.currentTime + Math.max(0, when); b.buffer = hiss; b.loop = true; q.type = kind; q.frequency.value = f; b.connect(q).connect(env(g, t, d)).connect(out); b.start(t, Math.random() * .5); b.stop(t + d + .02); } catch {} };
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, audioOn, { passive: true, capture: true });
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
 const sfx = {
@@ -3255,17 +3277,17 @@ const Voice = {
     if (this.on || this.busy) return; this.busy = true; this.draw();
     if (!window.RTCPeerConnection || !crypto.subtle) { this.busy = false; toast('Este navegador no permite el chat de voz. Prueba en Safari o Chrome.'); return this.draw(); }
     let st = null, why = '';
-    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+    try { if (navigator.audioSession) navigator.audioSession.type = sess = 'play-and-record'; } catch {}
     try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { why = e?.name || 'Error'; }
     if (!S) { st?.getTracks().forEach(t => t.stop()); this.busy = false; return; }
     this.keys = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); this.pub = b64(await crypto.subtle.exportKey('raw', this.keys.publicKey));
     this.stream = st; this.sid = rid(8); this.muted = false; this.on = true; this.busy = false; this.wasOpen = null;
     st?.getAudioTracks()[0]?.addEventListener('ended', () => { if (this.stream === st && this.on) { this.leave(); toast('Se cortó tu micrófono. Vuelve a entrar al chat.'); } });
-    keepAlive(); ping(); this.tick(); sfx.join();
+    keepAlive(); if (st) stale = true; ping(); this.tick(); sfx.join();
     toast(st ? 'Ya te escuchan. Toca el micrófono para silenciarte.' : why === 'NotAllowedError' ? 'Sin permiso de micrófono: solo vas a escuchar.' : 'No encontré micrófono: solo vas a escuchar.');
   },
   leave(quietly) {
-    if (!this.on) return; this.on = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; Object.keys(this.peers).forEach(i => this.drop(i)); this.peers = {}; keepAlive(); if (!quietly) ping(); this.draw();
+    if (!this.on) return; if (this.stream) stale = true; this.on = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; Object.keys(this.peers).forEach(i => this.drop(i)); this.peers = {}; keepAlive(); if (!quietly) ping(); this.draw();
   },
   drop(id) { const p = this.peers[id]; if (!p) return; clearTimeout(p.tm); try { p.pc?.close(); } catch {} if (p.el) { p.el.srcObject = null; p.el.remove(); } p.pc = p.el = null; p.state = 'off'; },
   async key(pub) { const k = await crypto.subtle.importKey('raw', unb(pub), { name: 'ECDH', namedCurve: 'P-256' }, false, []); return crypto.subtle.deriveKey({ name: 'ECDH', public: k }, this.keys.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); },
@@ -3522,7 +3544,7 @@ app.addEventListener('click', async e => {
     case 'joincode': join($('#code').value); break;
     case 'nohash': me.name = $('#name').value; quit(); break;
     case 'quit': quit(); break;
-    case 'testsnd': if (!snd) { snd = 2; LS('snd', 2); } audioOn(e); toast('Probando…'); { let n = 0; const go = () => { if (canPlay()) { sfx.win(.1); buzz(60); toast('Está sonando. Si no lo oyes, sube el volumen.'); } else if (n++ < 12) setTimeout(go, 120); else toast('Tu navegador no dejó sonar. Toca otra vez.'); }; go(); } break;
+    case 'testsnd': if (!snd) { snd = 2; LS('snd', 2); } stale = true; audioOn(e); toast('Probando…'); { let n = 0; const go = () => { if (canPlay()) { sfx.win(.1); buzz(60); toast('Está sonando. Si no lo oyes, sube el volumen.'); } else if (n++ < 12) setTimeout(go, 120); else toast('Tu navegador no dejó sonar. Toca otra vez.'); }; go(); } break;
     case 'leave': sure(b, 'Toca otra vez para salir de la sala', leave); break;
     case 'mute': snd = (snd + 2) % 3; LS('snd', snd); keepAlive(); b.innerHTML = ICON['s' + snd]; toast(['Sin sonido', 'Solo efectos', 'Música y efectos'][snd]); sfx.tap(); break;
     case 'share': { const t = '¡Vamos a jugar Basta! Entra a la sala ' + S.code + ':'; try { if (navigator.share) return await navigator.share({ title: '¡Basta!', text: t, url: link() }); } catch (x) { if (x.name === 'AbortError') return; } try { await navigator.clipboard.writeText(t + ' ' + link()); toast('Enlace copiado. Pégalo en tu grupo.'); } catch { toast(link()); } break; }
