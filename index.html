@@ -36,7 +36,7 @@ body[data-ph=final]{--a:#8d55f7;--b:#43179e}
 [data-ed=b][data-ph=review]{--a:#6d8c3d;--b:#33501c}
 [data-ed=b][data-ph=round]{--a:#f0b07a;--b:#c26230}
 [data-ed=b][data-ph=final]{--a:#4147ad;--b:#13143d}
-#bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:radial-gradient(130% 75% at 50% 0,var(--a),var(--b))}
+#bg{position:fixed;inset:0 0 -90px;overflow:hidden;pointer-events:none;z-index:0;background:radial-gradient(130% 75% at 50% 0,var(--a),var(--b))}
 #bg::before{content:"";position:absolute;left:50%;top:-10vmax;width:240vmax;height:240vmax;translate:-50% -50%;background:repeating-conic-gradient(#fff 0 7deg,transparent 7deg 18deg);opacity:.09;-webkit-mask:radial-gradient(closest-side,#000,transparent 80%);mask:radial-gradient(closest-side,#000,transparent 80%)}
 #bg i{position:absolute;bottom:-140px;font:400 60px var(--d);color:#fff;opacity:.13;animation:float 30s linear infinite}
 #bg i .i{width:1.1em;height:1.1em;filter:brightness(0) invert(1)}
@@ -81,7 +81,7 @@ body.mudo [data-a=mute]{background:var(--yel);animation:beat .7s ease-in-out inf
 .chip{background:rgba(28,18,51,.82);color:#fff;border-radius:99px;padding:8px 15px;font-weight:800;font-size:14.5px;white-space:nowrap;line-height:1.25}
 .chip b{font:400 17px var(--d);letter-spacing:.06em;margin-left:3px}
 /* inicio */
-.bunting{display:block;width:calc(100% + 32px);margin:calc(-12px - env(safe-area-inset-top)) -16px 0;height:64px;filter:drop-shadow(0 4px 3px rgba(28,18,51,.25))}
+.bunting{display:block;width:calc(100% + 32px);margin:-12px -16px 0;height:64px;filter:drop-shadow(0 4px 3px rgba(28,18,51,.25))}
 .hero{display:grid;gap:12px;justify-items:center;padding:2px 0 6px}.hero p{font-weight:800;text-align:center}
 .logo{display:flex;justify-content:center;gap:5px}
 .tile{width:16.5vw;max-width:88px;aspect-ratio:1/1.12;border-radius:19px;display:grid;place-items:center;font:400 min(14.5vw,76px)/1 var(--d);color:#fff;background:linear-gradient(color-mix(in srgb,var(--t),#fff 18%),var(--t));box-shadow:inset 0 3px 0 rgba(255,255,255,.4),inset 0 -7px 0 var(--u),0 14px 18px -8px rgba(28,18,51,.55);text-shadow:0 3px 0 var(--u);padding-bottom:5px}
