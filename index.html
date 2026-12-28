@@ -116,8 +116,9 @@ button.ed{cursor:pointer;transition:transform .12s}button.ed:active{transform:sc
 /* ruleta */
 .turn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px}.turn p{flex-basis:100%;text-align:center;font-weight:800;font-size:19px}
 .wheelbox{position:relative;width:min(90vw,48dvh,430px);margin:14px auto 6px;aspect-ratio:1;border-radius:50%;box-shadow:0 26px 34px -16px rgba(28,18,51,.55)}
-.wheelbox svg:not(.pin){width:100%;height:100%;display:block}
-.pin{overflow:visible;position:absolute;top:-20px;left:50%;width:46px;height:56px;margin-left:-23px;z-index:2;filter:drop-shadow(0 4px 3px rgba(28,18,51,.45))}
+.wheelbox svg:not(.pin){position:absolute;inset:0;width:100%;height:100%;display:block}#wh{will-change:transform;transform-origin:50% 50%;transform:rotate(var(--r,0deg))}
+#gana{opacity:0}.land #gana{animation:gana .5s ease-in-out 5 alternate both}@keyframes gana{from{opacity:.25}to{opacity:1}}
+.pin{overflow:visible;position:absolute;top:-22px;left:50%;width:50px;height:63px;margin-left:-25px;z-index:2;filter:drop-shadow(0 4px 3px rgba(28,18,51,.45))}
 .bulb{animation:bulb 1s steps(2,jump-none) infinite alternate}@keyframes bulb{from{opacity:1}to{opacity:.45}}
 #sx{min-height:150px;font-weight:800}
 .big{font:400 110px/1 var(--d);text-align:center}
@@ -269,7 +270,7 @@ body.wilding .f{cursor:pointer;box-shadow:0 0 0 3px var(--yel);animation:wob .5s
 .pl.new{animation:slam .5s cubic-bezier(.3,1.4,.5,1) both}
 [data-a=start],[data-ph=turn] [data-a=spin].red,[data-a=again]{animation:beat 1.3s ease-in-out infinite!important}
 [data-a=start]:active,[data-a=spin]:active,[data-a=again]:active{animation:none!important}
-.idle #wh{transform-origin:200px 200px;animation:sway 3.6s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.idle #wh{animation:sway 3.6s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(calc(var(--r,0deg) - 5deg))}to{transform:rotate(calc(var(--r,0deg) + 5deg))}}
 .pin{transform-origin:50% 35%;transition:transform .06s}
 .land{animation:land .6s cubic-bezier(.3,1.7,.5,1)}@keyframes land{35%{transform:scale(1.07)}}
 .count{animation:zoom .95s ease-out both}@keyframes zoom{0%{transform:scale(2.2);opacity:0}25%,80%{transform:scale(1);opacity:1}100%{transform:scale(.75);opacity:.3}}
@@ -2621,7 +2622,7 @@ var qrcode = function() {
 'use strict';
 /* ───────── Configuración ───────── */
 const BROKERS = /*BROKERS*/['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://demo@demo.tbmq.io:443/mqtt']/*END*/;
-const PREFIX = 'basta-amigos-7k2q/v7/';
+const PREFIX = 'basta-amigos-7k2q/v8/';
 /* Dos ediciones. regla: 'tal' = la primera letra tal cual (La Paz va con L); 'art' = sin artículo (la manzana va con M); 'dos' = valen las dos */
 const ED = {
   n: { name: 'Normal', sub: 'El Basta de siempre, con sorpresas divertidas', icon: 'fiesta', base: [
@@ -3512,7 +3513,7 @@ function onMsg(t, m, retained) {
   if (t === 's') {
     if (!Array.isArray(m.players) || !m.phase) return;
     if (m.code !== Net.code) return;
-    const val = valida(m, () => onMsg(t, m, retained)); if (val !== true) { if (val === false && joining && !m.solo) { quit(); toast('Esa sala no la abrió el anfitrión del juego'); } return; }
+    const val = valida(m, () => onMsg(t, m, retained)); if (val !== true) { if (val === false && joining) { quit(); toast('Esa sala no la abrió el anfitrión del juego'); } return; }
     // lo guardado en el servidor puede ser de una partida que ya abandonaron: solo se usa si yo estaba en ella y es reciente
     if (retained && !S && !(m.players.some(p => p.id === me.id) && Date.now() - m.now < 12e5)) { if (joining) joining.found = true; return; }
     if (S && !newer(m, S)) { if (!retained && m.hostId === S.hostId && m.epoch === S.epoch && m.hostId !== me.id) lastHost = Date.now(); return; }
@@ -3535,7 +3536,6 @@ async function pase(code) { privK ||= await crypto.subtle.importKey('jwk', { ...
 async function revisa(q) { return crypto.subtle.verify(SGN, await crypto.subtle.importKey('jwk', PUB, ECD, false, ['verify']), unb(q.pase), textoPase(q.code, q.gid, q.at)); }
 // true = válida, false = no la abrió el anfitrión, undefined = revisando (llama a "luego" al terminar)
 function valida(q, luego) {
-  if (q.solo) return q.players?.length === 1 && q.players[0].id === me.id;
   if (typeof q.pase !== 'string' || !(Math.abs(Date.now() - q.at) < 1296e5)) return false;
   const k = [q.code, q.gid, q.at, q.pase].join('|'), v = vistos.get(k); if (typeof v === 'boolean') return v;
   const w = v || revisa(q).catch(() => false).then(ok => { vistos.set(k, ok); }); if (!v) vistos.set(k, w); w.then(luego);
@@ -3543,15 +3543,16 @@ function valida(q, luego) {
 async function ponClave(t) { const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('basta-anfitrion'), iterations: 300000 }, await crypto.subtle.importKey('raw', new TextEncoder().encode(t.toUpperCase().replace(/[^A-Z0-9]/g, '')), 'PBKDF2', false, ['deriveBits']), 256);
   const antes = llave; llave = b64(bits).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); privK = null;
   try { const z = await pase('AAAA'); if (await revisa({ code: 'AAAA', ...z })) { LS('llave', llave); return true; } } catch {} llave = antes; privK = null; return false; }
-const act = (k, d = {}) => { if (k === 'start' && !d.lobby && !d.n && !S?.solo) { if (!llave) return toast('Solo quien tiene la clave de anfitrión puede iniciar'); const c = S?.code; pase(c).then(z => { if (S?.code === c) act('start', { n: z.gid, at: z.at, s: z.pase }); }); return; }
+const act = (k, d = {}) => { if (k === 'start' && !d.lobby && !d.n) { if (!llave) return toast('Solo quien tiene la clave de anfitrión puede iniciar'); const c = S?.code; pase(c).then(z => { if (S?.code === c) act('start', { ...d, n: z.gid, at: z.at, s: z.pase }); }); return; }
    const m = { k, from: me.id, r: S?.round, g: S?.gid, ...d }; if (engine()) apply(m); else Net.send('a', m); };
 const ping = () => { if (S && P(me.id)) Net.send('p', { id: me.id, r: turnId(), n: draftRound === turnId() ? draft.filter(x => x?.trim()).length : 0, ...(Voice.on ? { v: { s: Voice.sid, k: Voice.pub, m: Voice.live() ? 0 : 1 } } : {}) }, { qos: 0 }); };
 
 /* ───────── Coordinador (uno de los celulares; si se va, otro toma su lugar) ───────── */
 function push(bump = true) { if (bump) S.seq++; S.now = now(); Net.send('s', S, { retain: true }); lastHb = Date.now(); if (bump) changed(); }
 const myOwn = e => { const v = LS('propias'); if (v) { LS('propias_' + (LS('ed') || 'n'), v); LS('propias', null); } return (LS('propias_' + e) || []).slice(0, 40); };
-function newRoom(code) { return { v: 1, code, epoch: 1, seq: 0, hostId: me.id, owner: me.id, phase: 'lobby', round: 0, rounds: 5, secs: 120, hard: false, players: [], turn: null, letter: null, used: (LS('letras') || []).filter(l => ALL.includes(l)), seenOwn: LS('propiasVistas') || [], extra: null, ed: ED[LS('ed')] ? LS('ed') : 'n', usedX: Object.fromEntries(Object.keys(ED).map(k => [k, (LS('vistas2' + k) || []).filter(i => ED[k].extras[i])])), playAt: 0, endsAt: 0, basta: null, ans: {}, ov: {}, obj: {}, same: {}, cat: 0, hist: [], teams: 0, off: [], own: myOwn(ED[LS('ed')] ? LS('ed') : 'n'), ownMode: 'mix', wilds: true, wild: {}, ban: {}, gid: rid(6) }; }
+function newRoom(code) { return { v: 1, code, epoch: 1, seq: 0, hostId: me.id, owner: me.id, phase: 'lobby', round: 0, rounds: 5, secs: 120, hard: false, players: [], turn: null, letter: null, used: (LS('letras') || []).filter(l => ALL.includes(l)), seenOwn: LS('propiasVistas') || [], extra: null, ed: ED[LS('ed')] ? LS('ed') : 'n', usedX: Object.fromEntries(Object.keys(ED).map(k => [k, (LS('vistas2' + k) || []).filter(i => ED[k].extras[i])])), playAt: 0, endsAt: 0, basta: null, ans: {}, ov: {}, obj: {}, same: {}, cat: 0, hist: [], teams: 0, off: [], own: myOwn(ED[LS('ed')] ? LS('ed') : 'n'), ownMode: 'mix', wilds: true, wild: {}, ban: {}, gl: [], gid: rid(6) }; }
 function nextTurn() {
+  if (lettersOf(S).every(l => S.gl?.includes(l))) S.gl = []; // ya salieron todas: la ruleta vuelve a empezar completa
   const ps = S.players, i = ps.findIndex(p => p.id === S.turn);
   for (let k = 1; k <= ps.length; k++) { const p = ps[(i + k + ps.length) % ps.length]; if (online(p.id) && S.ban?.[p.id] !== S.round + 1) { S.turn = p.id; break; } }
   if (!P(S.turn) || S.ban?.[S.turn] === S.round + 1) S.turn = P(S.owner) ? S.owner : ps[0]?.id;
@@ -3564,7 +3565,6 @@ function apply(m) {
   switch (m.k) {
     case 'sync': return push(false);
     case 'join': {
-      if (S.solo) return;
       const name = String(m.name || '').trim().slice(0, 14) || 'Jugador', av = AVS.includes(m.av) ? m.av : AVS[0], p = P(from);
       if (p) { if (p.name === name && p.av === av) return push(false); p.name = name; p.av = av; }
       else { if (S.players.length >= 30) return; let n = name, i = 2; while (S.players.some(q => q.name.toLowerCase() === n.toLowerCase())) n = name.slice(0, 11) + ' ' + i++; S.players.push({ id: from, name: n, av, team: smallTeam() }); }
@@ -3584,17 +3584,19 @@ function apply(m) {
       if (Array.isArray(m.off)) { const o = [...new Set(m.off)].filter(i => ed(S).base[i]); if (ed(S).base.length - o.length >= 3) S.off = o; }
       if (Array.isArray(m.own)) S.own = [...new Set(m.own.map(x => String(x).trim().slice(0, 40)).filter(x => x.length > 1))].slice(0, 40); if (['mix', 'solo'].includes(m.ownMode)) S.ownMode = m.ownMode; if (!S.own.length) S.ownMode = 'mix'; break;
     case 'team': if (S.phase !== 'lobby' || !S.teams || !(isBoss || from === m.id) || !P(m.id) || !(m.t >= 0 && m.t < S.teams)) return; P(m.id).team = m.t | 0; break;
-    case 'start': { if (!['lobby', 'final'].includes(S.phase)) return; const z = { round: 0, hist: [], wild: {}, ban: {} };
+    case 'letras': if (!isBoss || !['turn', 'review', 'round'].includes(S.phase)) return; S.gl = []; S.used = S.letter ? [S.letter] : []; break;
+    case 'start': { if (!['lobby', 'final'].includes(S.phase) && !(m.re && !m.lobby)) return; const z = { round: 0, hist: [], wild: {}, ban: {}, gl: [] };
       if (m.lobby) { if (!isBoss) return; Object.assign(S, z, { phase: 'lobby', ans: {}, ov: {}, turn: null }); break; }
-      if (S.solo) z.gid = rid(6);
-      else { const c = S.code; if (m.n === S.gid || !P(from) || valida({ code: c, gid: m.n, at: m.at, pase: m.s }, () => { if (S?.code === c && engine()) apply(m); }) !== true) return; Object.assign(z, { gid: m.n, at: m.at, pase: m.s, owner: from }); }
+      { const c = S.code; if (m.n === S.gid || !P(from) || valida({ code: c, gid: m.n, at: m.at, pase: m.s }, () => { if (S?.code === c && engine()) apply(m); }) !== true) return; Object.assign(z, { gid: m.n, at: m.at, pase: m.s, owner: from }); }
       Object.assign(S, z); nextTurn(); break; }
     case 'spin': {
       if (S.phase !== 'turn' || !same || !(from === S.turn || isBoss || now() - S.turnAt > 20000)) return;
-      const pool = lettersOf(S); let left = pool.filter(l => !S.used.includes(l)); if (!left.length) { S.used = S.used.filter(l => pool.includes(l)).slice(-Math.floor(pool.length / 3)); left = pool.filter(l => !S.used.includes(l)); } // al acabarse, las más recientes siguen descansando
+      // 1) en una partida ninguna letra se repite hasta que salen todas; 2) de las que quedan, primero las que no salieron en partidas recientes
+      const pool = lettersOf(S), gl = S.gl || [], libres = pool.filter(l => !gl.includes(l)), nuevas = libres.filter(l => !S.used.includes(l));
+      const left = nuevas.length ? nuevas : [...libres].sort((a, b) => S.used.indexOf(a) - S.used.indexOf(b)).slice(0, Math.ceil(libres.length / 3));
       const X = ed(S).extras; let seen = S.usedX[S.ed] || []; if (seen.length >= X.length) seen = seen.slice(-Math.floor(X.length / 4));
       const xi = pick(X.map((_, i) => i).filter(i => !seen.includes(i))); S.usedX[S.ed] = [...seen, xi]; LS('vistas2' + S.ed, S.usedX[S.ed]);
-      S.letter = pick(left); S.extra = X[xi]; S.used.push(S.letter);
+      S.letter = pick(left); S.extra = X[xi]; S.gl = [...gl, S.letter]; S.used = [...S.used.filter(l => l !== S.letter), S.letter];
       if (S.own.length) { const fresh = S.own.filter(x => !(S.seenOwn || []).includes(x)); if (S.ownMode === 'solo' || (fresh.length && Math.random() < .5)) { S.extra = pick(fresh.length ? fresh : S.own); S.seenOwn = fresh.length ? [...(S.seenOwn || []), S.extra] : [S.extra]; } }
       S.spinAt = now() + 350; S.playAt = S.spinAt + T_WHEEL + T_EXTRA + T_COUNT; S.endsAt = S.playAt + S.secs * 1000; S.phase = 'spin'; break;
     }
@@ -3738,23 +3740,21 @@ async function identity() { // el mismo celular conserva su lugar; otra pestaña
   me.id = id || rid(); SS('id', me.id); if (!claimed) LS('id', me.id);
 }
 function saveMe() { me.name = $('#name').value.trim().slice(0, 14); if (!me.name) { toast('Escribe tu nombre primero'); $('#name').focus(); return false; } LS('name', me.name); LS('av', me.av); return true; }
-async function create(solo = false) {
-  if (!solo && !llave) return openPop(clavePop(), true); if (!saveMe()) return; await identity(); const code = Array.from({ length: 4 }, () => pick('BCDFGHJKLMNPRSTVXZ'.split(''))).join('');
-  const z = solo ? { solo: true } : { ...await pase(code) }; off = 0; S = Object.assign(newRoom(code), z); S.players.push({ id: me.id, name: me.name, av: me.av, team: 0 }); enter(code); push();
+async function create() {
+  if (!llave) return openPop(clavePop(), true); if (!saveMe()) return; await identity(); const code = Array.from({ length: 4 }, () => pick('BCDFGHJKLMNPRSTVXZ'.split(''))).join('');
+  const z = await pase(code); off = 0; S = Object.assign(newRoom(code), z); S.players.push({ id: me.id, name: me.name, av: me.av, team: 0 }); enter(code); push();
 }
-// práctica rápida: una ronda a solas, con una guía en cada paso
-async function practice() { const n = $('#name'); if (!n.value.trim()) n.value = 'Tú'; await create(true); if (!S) return; coach = true; Object.assign(S, { rounds: 1, secs: 180, ed: S.ed, own: [], teams: 0 }); act('start'); }
 async function join(code, asTv = false) {
   code = plain(code).replace(/[^a-z]/g, '').toUpperCase(); if (code.length !== 4) return toast('El código tiene 4 letras');
   if (asTv) { tv = true; me.id = 'tv' + rid(); SS('tv', 1); } else { if (!saveMe()) return; await identity(); } joining = { code, tries: 0, at: Date.now(), found: false }; lastJoin = 0; lastHost = 0; enter(code); render();
 }
 function enter(code) { SS('room', code); try { history.replaceState(null, '', '#' + code + (tv ? '-tv' : '')); } catch {} Net.upAt = Date.now(); Net.open(code); wake(); }
-function quit() { if (tv) { tv = false; me.id = null; SS('tv', null); delete document.body.dataset.tv; document.body.classList.remove('many'); } coach = false; closePop(); Voice.leave(true); Net.close(); S = null; joining = null; wasIn = false; known = ownerWas = banWas = null; lastHost = 0; sentBasta = 0; draftRound = -1; draft = []; SS('room', null); try { history.replaceState(null, '', location.pathname + location.search); } catch {} render(); }
+function quit() { if (tv) { tv = false; me.id = null; SS('tv', null); delete document.body.dataset.tv; document.body.classList.remove('many'); } closePop(); Voice.leave(true); Net.close(); S = null; joining = null; wasIn = false; known = ownerWas = banWas = null; lastHost = 0; sentBasta = 0; draftRound = -1; draft = []; SS('room', null); try { history.replaceState(null, '', location.pathname + location.search); } catch {} render(); }
 function bye() { Voice.leave(); if (S && !tv) { if (engine()) { const others = S.players.filter(p => p.id !== me.id && online(p.id)); if (others.length) { S.players = S.players.filter(p => p.id !== me.id); delete S.ans[me.id]; if (S.owner === me.id) S.owner = others[0].id; S.hostId = others[0].id; S.epoch++; if (S.turn === me.id && S.phase === 'turn') { S.round--; nextTurn(); } S.seq++; S.now = now(); Net.send('s', S, { retain: true }); } else Net.clear(); } else act('leave'); } }
 function leave() { const s = S; bye(); setTimeout(() => { if (S && S.code === s?.code) quit(); }, 350); }
 
 /* ───────── Pantallas ───────── */
-let tv = false, coach = false, podBlob = null, spinReq = null, shown = null, key = null, draftRound = -1;
+let tv = false, podBlob = null, spinReq = null, shown = null, key = null, draftRound = -1;
 const ICON = { x: ui('x'), s0: ui('volume-x'), s1: ui('volume-2'), s2: ui('music') };
 const colOf = p => ['#ffd3e1', '#c4f0ec', '#ffe9a0', '#d2dcff', '#ffdab6', '#e2d3fd', '#cbefd5', '#fcd0d5'][S.players.indexOf(p) % 8];
 const avatar = (p, c = '') => `<span class="av ${c}" style="--av:${colOf(p)}${S?.teams ? ';--ring:' + TEAMS[p.team || 0][1] : ''}">${img(AVN[p.av])}</span>`;
@@ -3766,9 +3766,8 @@ const bossName = () => { const o = P(S.owner); return o && online(o.id) ? o.name
 const EMN = { '😂': 'risa', '👏': 'aplauso', '🔥': 'fuego', '😱': 'susto', '🤨': 'duda', '❤️': 'corazon', '😡': 'enojo' }, EMO = Object.keys(EMN);
 const reacts = () => !tv && S.players.length > 1 ? `<div class="emo" role="group" aria-label="Reacciones">${EMO.map(e => `<button data-a="emo" data-v="${e}" aria-label="Mandar ${EMN[e]}">${img(EMN[e])}</button>`).join('')}</div>` : '';
 // lo que solo usa el anfitrión va junto y cerrado
-const hostBox = (end = true) => !boss() || coach || (S.players.length < 2 && !end) ? '' : `<details class="card hostbox"><summary>${ui('crown')}<span>Opciones del anfitrión</span></summary>${S.players.length > 1 ? `<p class="note">Toca a alguien para bloquearlo una ronda, darle el control o sacarlo.</p><div class="people">${S.players.filter(p => p.id !== S.owner).map(p => `<button data-a="person" data-v="${esc(p.id)}" class="pl ${online(p.id) ? '' : 'off'}">${avatar(p)}<span class="n">${esc(p.name)}${S.ban?.[p.id] >= S.round && S.ban[p.id] === banRound(S) ? '<small class="bad">Bloqueado una ronda</small>' : ''}</span>${ui('chevron-right')}</button>`).join('')}</div>` : ''}${end ? `<button class="link" data-a="end">${ui('flag')}Terminar el juego</button>` : ''}</details>`;
+const hostBox = (end = true) => !boss() || (S.players.length < 2 && !end) ? '' : `<details class="card hostbox"><summary>${ui('crown')}<span>Opciones del anfitrión</span></summary>${S.players.length > 1 ? `<p class="note">Toca a alguien para bloquearlo una ronda, darle el control o sacarlo.</p><div class="people">${S.players.filter(p => p.id !== S.owner).map(p => `<button data-a="person" data-v="${esc(p.id)}" class="pl ${online(p.id) ? '' : 'off'}">${avatar(p)}<span class="n">${esc(p.name)}${S.ban?.[p.id] >= S.round && S.ban[p.id] === banRound(S) ? '<small class="bad">Bloqueado una ronda</small>' : ''}</span>${ui('chevron-right')}</button>`).join('')}</div>` : ''}${end ? `<button class="link" data-a="letras">${ui('type')}Reiniciar las letras de la ruleta</button>${llave ? `<button class="link" data-a="reinicia">${ui('repeat')}Reiniciar la partida desde cero</button>` : ''}` : ''}${end ? `<button class="link" data-a="end">${ui('flag')}Terminar el juego</button>` : ''}</details>`;
 const waitFor = t => tv ? '' : `<div class="hint">${ui('eye')}<span>${t}</span></div>`;
-const COACH = { turn: 'Toca ¡Girar! o desliza la ruleta con el dedo.', spin: 'A todos les sale la misma letra y una categoría sorpresa.', play: 'Llena cada renglón con esa letra. Abajo tienes siempre el botón: al llenar todo, ¡dices BASTA!', review: 'Aquí se revisa palabra por palabra. El anfitrión puede cambiar los puntos.', round: 'En cada ronda se anuncia quién ganó.', final: '¡Eso es todo! Ya puedes jugar con tus amigos.' };
 const seg = (k, v, opts) => `<div class="seg">${opts.map(([x, l]) => `<button data-a="cfg" data-k="${k}" data-v="${x}" aria-pressed="${x === v}">${l}</button>`).join('')}</div>`;
 
 const SCR = {
@@ -3783,8 +3782,7 @@ const SCR = {
     ${code ? `<button class="btn" data-a="join" data-v="${code}">Entrar a la sala ${code}</button><button class="link" data-a="nohash">${llave ? 'Entrar a otra sala o crear una' : 'Entrar a otra sala'}</button>` : `
     ${llave ? `<button class="btn" data-a="create">${ui('plus')}Crear una sala</button>` : ''}
     <section class="card"><label for="code">${llave ? '¿Ya te pasaron un código?' : 'Escribe el código que te pasó el anfitrión'}</label><div class="row"><input id="code" class="g" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="4 letras"><button class="btn blue sm fit" data-a="joincode">Entrar</button></div><button class="link soft" data-a="jointv">${ui('monitor')}Usar este aparato como pantalla grande</button></section>`}
-    <section class="card list"><button class="li" data-a="practice">${ui('graduation-cap')}<span>Práctica rápida</span></button>
-    <details><summary>${ui('circle-question-mark')}<span>Cómo se juega</span></summary><ol class="note"><li>El anfitrión elige la edición y empieza.</li><li>En cada ronda alguien gira la ruleta y a todos les sale la misma letra, más una categoría sorpresa.</li><li>Quien llena todo primero presiona ¡BASTA! y se bloquean todas las hojas.</li><li>Los puntos salen solos: 100 si nadie más la puso, 50 si la repiten 2 o 3 y 25 si la repiten 4 o más. Vacía o con otra letra vale 0.</li><li>Si una palabra no te convence, toca la mano para reclamar. El anfitrión decide y ajusta los puntos.</li><li>Tienes un comodín por partida: toca las flechas cruzadas y luego la categoría que quieras cambiar. La nueva vale 50.</li><li>Si alguien hace trampa, el anfitrión puede bloquearlo una ronda: en la revisión toca “Trampa” junto a su palabra.</li><li>En cada ronda se anuncia quién ganó. La última vale doble y los totales salen hasta el podio.</li></ol></details>
+    <section class="card list"><details><summary>${ui('circle-question-mark')}<span>Cómo se juega</span></summary><ol class="note"><li>El anfitrión elige la edición y empieza.</li><li>En cada ronda alguien gira la ruleta y a todos les sale la misma letra, más una categoría sorpresa.</li><li>Quien llena todo primero presiona ¡BASTA! y se bloquean todas las hojas.</li><li>Los puntos salen solos: 100 si nadie más la puso, 50 si la repiten 2 o 3 y 25 si la repiten 4 o más. Vacía o con otra letra vale 0.</li><li>Si una palabra no te convence, toca la mano para reclamar. El anfitrión decide y ajusta los puntos.</li><li>Tienes un comodín por partida: toca las flechas cruzadas y luego la categoría que quieras cambiar. La nueva vale 50.</li><li>Si alguien hace trampa, el anfitrión puede bloquearlo una ronda: en la revisión toca “Trampa” junto a su palabra.</li><li>En cada ronda se anuncia quién ganó. La última vale doble y los totales salen hasta el podio.</li></ol></details>
     <button class="li" data-a="mute">${ui('volume-2')}<span>Sonido</span></button>
     <button class="li" data-a="clave">${ui('crown')}<span>${llave ? 'Clave de anfitrión activa' : 'Soy el anfitrión'}</span></button>
     ${champs.length ? `<details><summary>${ui('trophy')}<span>Temporada</span></summary>${season()}<p class="note">Últimas partidas</p><div class="champs">${champs.slice(0, 5).map(c => `<div><b>${esc(c.n)}</b><span>${esc(c.p)} puntos · ${esc(c.e)}</span><small>${new Date(c.d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</small></div>`).join('')}</div><button class="link soft" data-a="newseason">${ui('repeat')}Empezar una temporada nueva</button></details>` : ''}
@@ -3793,7 +3791,7 @@ const SCR = {
   wait() { return `<header class="top"><button class="ico" data-a="quit" aria-label="Cancelar">${ICON.x}</button></header><div class="mid"><div class="spinner"></div><h2>Entrando a la sala ${esc(joining?.code)}</h2><p class="center">${joining?.found ? 'Ya la encontré. Falta que responda el anfitrión.' : 'Un momento.'}</p></div>`; },
   lobby() {
     const b = boss(), web = /^http/.test(location.protocol), n = S.players.length;
-    const go = `<button class="btn stick" data-a="start">${ui('play')}<span>${n > 1 ? '¡Empezar!' : 'Practicar solo'}<small>Edición ${ed(S).name}</small></span></button>`;
+    const go = !(n > 1/*N*/) ? waitFor('Invita al menos a una persona para poder empezar') : `<button class="btn stick" data-a="start">${ui('play')}<span>¡Empezar!<small>Edición ${ed(S).name}</small></span></button>`;
     const eds = `<div class="eds ${b ? 'six' : ''}">${Object.entries(ED).filter(([k]) => b || k === S.ed).map(([k, e]) => `<${b ? `button data-a="cfg" data-k="ed" data-v="${k}" aria-pressed="${k === S.ed}"` : 'div'} class="ed ${k === S.ed ? 'on' : ''}">${img(e.icon)}<b>${e.name}</b>${b ? '' : `<small>${e.sub}</small>`}${b && k === S.ed ? `<span class="tick">${ui('check')}</span>` : ''}</${b ? 'button' : 'div'}>`).join('')}</div>`;
     const person = p => { const can = b || (S.teams && p.id === me.id), T = TEAMS[p.team || 0]; return `<${can ? `button data-a="person" data-v="${esc(p.id)}"` : 'div'} class="pl ${online(p.id) ? '' : 'off'} ${newIds.includes(p.id) ? 'new' : ''}" data-p="${esc(p.id)}">${avatar(p)}<span class="n">${esc(p.name)}${p.id === S.owner ? `<span class="own" title="Anfitrión">${ui('crown')}</span>` : ''}${S.teams ? `<small style="color:${T[1]}">${T[0]}</small>` : ''}</span></${can ? 'button' : 'div'}>`; };
     return bar() + `<section class="card"><p class="center note">Código de la sala</p><div class="code">${[...S.code].map(c => `<span>${esc(c)}</span>`).join('')}</div>${web && b ? `<button class="btn grn sm" data-a="share">${ui('share-2')}Invitar amigos</button><details class="qrd"><summary>${ui('qr-code')}<span>Mostrar código QR</span></summary>${qr(link())}</details>` : ''}</section>
@@ -3822,7 +3820,7 @@ const SCR = {
     if (benched(S, me.id)) return `<div class="sheet"><span class="l">${esc(S.letter)}</span><div class="g"><div class="t" id="time"></div><div class="bar"><i id="tb"></i></div></div><button class="ico" data-a="mute" aria-label="Volumen">${ICON['s' + snd]}</button></div>
     <div class="hint ban">${ui('ban')}<span>Esta ronda solo miras. En la siguiente vuelves a jugar.</span></div><section class="card">${head('users', 'Así van los demás')}<div class="riv" id="riv"></div></section>
     <section class="card seen">${cats(S).map((c, i) => `<div>${img(catPic(S, i))}<span>${esc(c)}</span></div>`).join('')}</section>${reacts()}`;
-    return `<div class="sheet"><span class="l">${esc(S.letter)}${dbl(S) ? '<i class="x2">×2</i>' : ''}</span><div class="g"><div class="t" id="time"></div><div class="bar"><i id="tb"></i></div></div>${S.wilds && !S.wild[me.id] && !coach ? `<button class="ico" id="wildb" data-a="wild" aria-label="Usar mi comodín" aria-pressed="false">${ui('shuffle')}</button>` : ''}<button class="ico" data-a="mute" aria-label="Volumen">${ICON['s' + snd]}</button></div>
+    return `<div class="sheet"><span class="l">${esc(S.letter)}${dbl(S) ? '<i class="x2">×2</i>' : ''}</span><div class="g"><div class="t" id="time"></div><div class="bar"><i id="tb"></i></div></div>${S.wilds && !S.wild[me.id] ? `<button class="ico" id="wildb" data-a="wild" aria-label="Usar mi comodín" aria-pressed="false">${ui('shuffle')}</button>` : ''}<button class="ico" data-a="mute" aria-label="Volumen">${ICON['s' + snd]}</button></div>
     <div class="rollo"><div class="rin"><div class="fs">${cats(S).map((c, i) => `<div class="f ${i === N - 1 ? 'extra' : ''}" style="--c:${COLORS[i === N - 1 ? 7 : i]};--i:${i}">${img(catPic(S, i))}<div class="g"><label for="f${i}">${i === N - 1 && c.length < 24 ? '<em>Sorpresa</em> ' : ''}${esc(c)}</label><input id="f${i}" data-i="${i}" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="sentences" enterkeyhint="${i < N - 1 ? 'next' : 'done'}" value="${esc(draft[i] || '')}" placeholder="${esc(S.letter)}…"><small hidden>Debe empezar con ${esc(S.letter)}</small></div><span class="ck">${ui('check')}</span></div>`).join('')}</div>
     <div class="riv" id="riv"></div></div></div><div class="dock"><button class="basta" id="basta" data-a="basta"></button></div>`;
   },
@@ -3845,13 +3843,13 @@ const SCR = {
   },
   final() {
     const r = ranking(S), w = r.filter(x => x.pos === 1), pod = [r[1], r[0], r[2]], aw = S.players.length > 1 ? awards(S) : [];
-    return bar() + `<div class="champ">${img('trofeo', 'cup')}<div class="tt"><h2 class="sus" aria-hidden="true">¿Quién ganó?</h2><h2 class="name">${coach ? '¡Lo lograste!' : w.length > 1 ? '¡Empate!' : '¡Ganó ' + (S.teams ? 'el ' : '') + esc(w[0].u.name) + '!'}</h2></div></div>
+    return bar() + `<div class="champ">${img('trofeo', 'cup')}<div class="tt"><h2 class="sus" aria-hidden="true">¿Quién ganó?</h2><h2 class="name">${w.length > 1 ? '¡Empate!' : '¡Ganó ' + (S.teams ? 'el ' : '') + esc(w[0].u.name) + '!'}</h2></div></div>
     <div class="pod">${pod.map((x, i) => x ? `<div class="s${i}" style="--w:${[2, 3.6, .6][i]}s">${x.pos === 1 ? img('personaje', 'crown') : ''}${badge(x.u, i === 1 ? 'xl' : 'lg')}<span class="n">${esc(x.u.name)}</span><div class="step">${img(['', 'oro', 'plata', 'bronce'][Math.min(3, x.pos)])}<b data-n="${x.t}" data-w="${[2150, 3750, 750][i]}">${x.t}</b></div></div>` : '<i></i>').join('')}</div>
-    <div class="later">${coach ? `<button class="btn" data-a="endpractice">Terminar práctica</button>` : tv ? '' : `<button class="btn grn sm" data-a="sharepod">${ui('image')}Compartir el podio</button>`}${reacts()}
+    <div class="later">${tv ? '' : `<button class="btn grn sm" data-a="sharepod">${ui('image')}Compartir el podio</button>`}${reacts()}
     ${aw.length ? `<div class="aws">${aw.map(([p, t, n, d]) => `<div>${img(p)}<small>${t}</small><b>${esc(n)}</b><span>${d}</span></div>`).join('')}</div>` : ''}
-    ${r.length > 3 || S.teams ? board() : ''}${tv || coach ? '' : `<details class="card"><summary>${ui('table-2')}<span>Puntos por ronda</span></summary><div class="scr"><table><tr><th>Jugador</th>${S.hist.map(h => `<th>${esc(h.l)}${h.d ? ' ×2' : ''}</th>`).join('')}<th>Total</th></tr>${S.players.map(p => ({ p, t: S.hist.reduce((t, h) => t + (h.pts[p.id] || 0), 0) })).sort((x, y) => y.t - x.t).map(x => `<tr><td>${esc(x.p.name)}</td>${S.hist.map(h => `<td>${h.pts[x.p.id] ?? 0}</td>`).join('')}<td><b>${x.t}</b></td></tr>`).join('')}</table></div></details>`}
-    ${coach || tv ? '' : `<details class="card"><summary>${ui('trophy')}<span>Temporada</span></summary>${season()}</details>`}
-    ${coach ? '' : `${llave && !tv ? `<button class="btn" data-a="again">${ui('repeat')}Jugar otra vez</button>` : ''}${boss() ? `<button class="btn wht sm" data-a="tolobby">Volver a la sala</button>${hostBox(false)}` : ''}${llave ? '' : waitFor('Solo quien tiene la clave de anfitrión puede iniciar otra partida')}`}</div>`;
+    ${r.length > 3 || S.teams ? board() : ''}${tv ? '' : `<details class="card"><summary>${ui('table-2')}<span>Puntos por ronda</span></summary><div class="scr"><table><tr><th>Jugador</th>${S.hist.map(h => `<th>${esc(h.l)}${h.d ? ' ×2' : ''}</th>`).join('')}<th>Total</th></tr>${S.players.map(p => ({ p, t: S.hist.reduce((t, h) => t + (h.pts[p.id] || 0), 0) })).sort((x, y) => y.t - x.t).map(x => `<tr><td>${esc(x.p.name)}</td>${S.hist.map(h => `<td>${h.pts[x.p.id] ?? 0}</td>`).join('')}<td><b>${x.t}</b></td></tr>`).join('')}</table></div></details>`}
+    ${tv ? '' : `<details class="card"><summary>${ui('trophy')}<span>Temporada</span></summary>${season()}</details>`}
+    ${llave && !tv ? `<button class="btn" data-a="again">${ui('repeat')}Jugar otra vez</button>` : ''}${boss() ? `<button class="btn wht sm" data-a="tolobby">Volver a la sala</button>${hostBox(false)}` : ''}${llave ? '' : waitFor('Solo quien tiene la clave de anfitrión puede iniciar otra partida')}</div>`;
   }
 };
 /* Pantalla grande: mismo juego, sin controles y a lo ancho */
@@ -3867,18 +3865,32 @@ const qr = t => { try { const q = qrcode(0, 'M'); q.addData(t); q.make(); return
 
 /* ───────── Ruleta ───────── */
 const pool = () => lettersOf(S);
+// donde quedó la ruleta en la ronda anterior: la siguiente vuelta arranca desde ahí
+const rot0 = () => { const L = pool(), i = L.indexOf(S.hist.at(-1)?.l); return i < 0 ? 0 : -(i + .5) * 360 / L.length; };
+const mezcla = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 function wheel() {
-  const L = pool(), n = L.length, a = 2 * Math.PI / n, pt = (r, t) => (200 + r * Math.sin(t)).toFixed(1) + ' ' + (200 - r * Math.cos(t)).toFixed(1), C = bib(S) ? ['#8f1f34', '#24539f', '#c98a1b', '#4f6d2c', '#5b3a8e'] : ['#e0182d', '#0e9d94', '#7c4dff', '#ee7a12', '#2f62e6'];
-  const used = S.phase === 'spin' ? S.used.slice(0, -1) : S.used, F = 'font-family="Lilita One,Arial Black,sans-serif" text-anchor="middle"';
-  return `<div class="wheelbox${S.phase === 'turn' ? ' idle' : ''}"${S.phase === 'turn' && S.turn === me.id ? ' style="touch-action:none;cursor:grab"' : ''}><svg class="pin" viewBox="0 0 46 56" aria-hidden="true"><defs><linearGradient id="pg" x2="0" y2="1"><stop stop-color="#ff5b6b"/><stop offset="1" stop-color="#b80f22"/></linearGradient></defs><path d="M23 54L5 17a18.500 18.500 0 1 1 36 0z" fill="url(#pg)" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/><circle cx="23" cy="18" r="6.500" fill="#fff"/></svg><svg viewBox="0 0 400 400" role="img" aria-label="Ruleta de letras"><defs>
-  <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff2b8"/><stop offset=".45" stop-color="#e9ac2c"/><stop offset="1" stop-color="#9a5b0a"/></linearGradient><radialGradient id="dep"><stop offset=".3" stop-color="#000" stop-opacity=".28"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".9" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient><linearGradient id="glo" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="hub" cy=".3"><stop stop-color="#fff"/><stop offset="1" stop-color="#e6e0f3"/></radialGradient></defs>
-  <circle cx="200" cy="200" r="199" fill="url(#rim)"/><circle cx="200" cy="200" r="181" fill="#4a2a05"/><g id="wh">${L.map((l, i) => { const u = used.includes(l); return `<path d="M200 200L${pt(177, i * a)}A177 177 0 0 1 ${pt(177, (i + 1) * a)}z" fill="${u ? '#b9b0c4' : C[(i + (i === n - 1 && n % 5 === 1 ? 2 : 0)) % 5]}" stroke="#fff" stroke-opacity=".55" stroke-width="1.500"/><text x="200" y="${n > 22 ? 56 : 60}" transform="rotate(${((i + .5) * 360 / n).toFixed(2)} 200 200)" ${F} font-size="${n > 22 ? 29 : 35}" fill="#fff" ${u ? 'opacity=".55"' : ''}>${l}</text>`; }).join('')}</g><circle cx="200" cy="200" r="177" fill="url(#dep)"/><path d="M200 23a177 177 0 0 1 177 177c-60-50-120-62-177-62s-117 12-177 62A177 177 0 0 1 200 23z" fill="url(#glo)"/>${Array.from({ length: 20 }, (_, i) => `<circle class="bulb" style="animation-delay:${i % 2 * .5}s" cx="${pt(190, i * Math.PI / 10).split(' ')[0]}" cy="${pt(190, i * Math.PI / 10).split(' ')[1]}" r="4.500" fill="#fffbe6"/>`).join('')}<circle cx="200" cy="200" r="72" fill="url(#rim)"/><circle cx="200" cy="200" r="63" fill="url(#hub)"/><text id="wl" x="200" y="229" ${F} font-size="82" fill="#1c1233">?</text></svg></div>`;
+  const L = pool(), n = L.length, a = 2 * Math.PI / n, C = [...(bib(S) ? ['#8f1f34', '#24539f', '#c98a1b', '#4f6d2c', '#5b3a8e'] : ['#e0182d', '#0e9d94', '#7c4dff', '#ee7a12', '#2f62e6']), '#a9a1b5'];
+  const xy = (r, t) => [(200 + r * Math.sin(t)).toFixed(2), (200 - r * Math.cos(t)).toFixed(2)], cuna = (r, i) => `M200 200L${xy(r, i * a).join(' ')}A${r} ${r} 0 0 1 ${xy(r, (i + 1) * a).join(' ')}z`;
+  const used = S.phase === 'spin' ? (S.gl || []).slice(0, -1) : S.gl || [], F = 'font-family="Lilita One,Arial Black,sans-serif" text-anchor="middle"', fs = n > 22 ? 29 : 35, ty = n > 22 ? 61 : 65;
+  const gold = (id, c) => `<linearGradient id="${id}" x1=".15" x2=".85" y2="1">${c.map((x, i) => `<stop offset="${(i / (c.length - 1)).toFixed(2)}" stop-color="${x}"/>`).join('')}</linearGradient>`;
+  return `<div class="wheelbox${S.phase === 'turn' ? ' idle' : ''}"${S.phase === 'turn' && S.turn === me.id ? ' style="touch-action:none;cursor:grab"' : ''}><svg viewBox="0 0 400 400" aria-hidden="true"><defs>${gold('o1', ['#fff6cf', '#f3c04a', '#a8690f', '#f0b93f', '#7d4706'])}${gold('o2', ['#7d4706', '#d9971f', '#fff0b5', '#c98413', '#ffe9a0'])}${gold('o3', ['#5d2a00', '#8f4a06', '#6b3503'])}</defs>
+  <circle cx="200" cy="200" r="199.500" fill="url(#o1)"/><circle cx="200" cy="200" r="195" fill="none" stroke="#6b3b04" stroke-opacity=".35" stroke-width="1.200"/><circle cx="200" cy="200" r="186.500" fill="none" stroke="url(#o3)" stroke-width="13"/><circle cx="200" cy="200" r="193.500" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1"/><circle cx="200" cy="200" r="180" fill="url(#o2)"/><circle cx="200" cy="200" r="175" fill="#3b1d02"/></svg>
+  <svg id="wh" viewBox="0 0 400 400" role="img" aria-label="Ruleta de letras" style="--r:${rot0().toFixed(2)}deg"><defs>${C.map((c, i) => `<radialGradient id="k${i}" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="173"><stop offset=".36" stop-color="${mezcla(c, '#000000', .38)}"/><stop offset=".62" stop-color="${c}"/><stop offset=".9" stop-color="${mezcla(c, '#ffffff', .2)}"/><stop offset="1" stop-color="${mezcla(c, '#000000', .16)}"/></radialGradient>`).join('')}<linearGradient id="sep" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="27" y2="140"><stop stop-color="#fff3c2"/><stop offset="1" stop-color="#d9971f"/></linearGradient><radialGradient id="perno" cx=".35" cy=".3"><stop stop-color="#fffdf0"/><stop offset=".45" stop-color="#ffd668"/><stop offset="1" stop-color="#8a5205"/></radialGradient></defs>
+  ${L.map((l, i) => `<path d="${cuna(173, i)}" fill="url(#k${used.includes(l) ? 5 : (i + (i === n - 1 && n % 5 === 1 ? 2 : 0)) % 5})"/>`).join('')}
+  ${L.map((l, i) => { const u = used.includes(l), g = `transform="rotate(${((i + .5) * 360 / n).toFixed(2)} 200 200)"`; return `<g ${g} ${F} font-size="${fs}"${u ? ' opacity=".5"' : ''}><text x="200" y="${ty + 2.5}" fill="#000" fill-opacity=".34" stroke="#000" stroke-opacity=".2" stroke-width="3" stroke-linejoin="round">${l}</text><text x="200" y="${ty}" fill="#fff">${l}</text></g>`; }).join('')}
+  ${L.map((_, i) => `<g transform="rotate(${(i * 360 / n).toFixed(2)} 200 200)"><path d="M200 28V140" stroke="#000" stroke-opacity=".25" stroke-width="3.600"/><path d="M200 28V140" stroke="url(#sep)" stroke-width="1.800"/><circle cx="200" cy="33.500" r="5" fill="#000" fill-opacity=".3"/><circle cx="200" cy="32" r="4.200" fill="url(#perno)"/></g>`).join('')}</svg>
+  <svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="hon"><stop offset=".78" stop-color="#1c0a00" stop-opacity="0"/><stop offset=".93" stop-color="#1c0a00" stop-opacity=".12"/><stop offset="1" stop-color="#1c0a00" stop-opacity=".3"/></radialGradient><radialGradient id="som"><stop offset=".72" stop-color="#1c0a00" stop-opacity=".55"/><stop offset="1" stop-color="#1c0a00" stop-opacity="0"/></radialGradient><linearGradient id="glo" x1=".2" x2=".6" y2="1"><stop stop-color="#fff" stop-opacity=".42"/><stop offset=".55" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="foco"><stop stop-color="#fff"/><stop offset=".3" stop-color="#fff6c4"/><stop offset=".5" stop-color="#ffd34d" stop-opacity=".55"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient><radialGradient id="perla" cx=".38" cy=".28" r=".85"><stop stop-color="#fff"/><stop offset=".55" stop-color="#f6f2fd"/><stop offset="1" stop-color="#c9bfe0"/></radialGradient></defs>
+  <circle cx="200" cy="200" r="173" fill="url(#hon)"/><path d="M200 29A171 171 0 0 1 366 160C318 122 262 112 200 112S82 122 34 160A171 171 0 0 1 200 29z" fill="url(#glo)"/>
+  <path id="gana" d="M200 200L${xy(173, -a / 2).join(' ')}A173 173 0 0 1 ${xy(173, a / 2).join(' ')}z" fill="#fff" fill-opacity=".16" stroke="#fff7cf" stroke-width="5" stroke-linejoin="round"/>
+  ${Array.from({ length: 24 }, (_, i) => { const [x, y] = xy(186.5, (i + .5) * Math.PI / 12); return `<circle cx="${x}" cy="${y}" r="4.600" fill="#c97a12"/><circle class="bulb" style="animation-delay:${i % 2 * .5}s" cx="${x}" cy="${y}" r="10" fill="url(#foco)"/>`; }).join('')}
+  <circle cx="200" cy="205" r="88" fill="url(#som)"/><circle cx="200" cy="200" r="73" fill="url(#o1)"/><circle cx="200" cy="200" r="70.500" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.200"/><circle cx="200" cy="200" r="64.500" fill="url(#o2)"/><circle cx="200" cy="200" r="60" fill="#5d2a00"/><circle cx="200" cy="200" r="58.500" fill="url(#perla)"/><path d="M153 184a49 49 0 0 1 94 0c-30-15-64-15-94 0z" fill="#fff" fill-opacity=".75"/><text id="wl" x="200" y="228" ${F} font-size="80" fill="#1c1233">?</text></svg>
+  <svg class="pin" viewBox="0 0 52 66" aria-hidden="true"><defs><linearGradient id="pg" x1=".1" x2=".9" y2="1"><stop stop-color="#ff8a94"/><stop offset=".4" stop-color="#e3192f"/><stop offset="1" stop-color="#8d0b1a"/></linearGradient></defs><path d="M26 63L6.500 24.500a21.500 21.500 0 1 1 39 0z" fill="url(#o1)"/><path d="M26 54.500L10.800 24a17 17 0 1 1 30.400 0z" fill="url(#pg)"/><path d="M13 14a14.500 14.500 0 0 1 26 0c-8-4.500-18-4.500-26 0z" fill="#fff" fill-opacity=".45"/><circle cx="26" cy="20" r="7.500" fill="url(#o2)"/><circle cx="26" cy="20" r="5" fill="#fff8dc"/></svg></div>`;
 }
 let slotAt = -1, lastSeg = -1, stage = '', raf;
 function spinFrame() {
   cancelAnimationFrame(raf); if (shown !== 'spin' || !S || S.phase !== 'spin') return;
   const g = $('#wh'), t = now() - S.spinAt, L = pool(), sg = 360 / L.length, i = L.indexOf(S.letter), k = Math.min(1, Math.max(0, t / T_WHEEL)), e = 1 - (1 - k) ** 3.2;
-  const end = 360 * 7 - (i + .5) * sg, ang = end * e; if (g) g.setAttribute('transform', `rotate(${ang.toFixed(2)} 200 200)`);
+  const a0 = rot0(), end = 360 * 7 - (i + .5) * sg, ang = a0 + (end - a0) * e; if (g) g.style.transform = `rotate(${ang.toFixed(2)}deg)`;
   const s = Math.floor(ang / sg); if (s !== lastSeg) { lastSeg = s; if (k < 1 && k > 0) { sfx.tick(k); const pn = $('.pin'); if (pn && !calm) pn.style.transform = `rotate(${k > .985 ? 0 : -14}deg)`; setTimeout(() => { if (pn) pn.style.transform = ''; }, 45); } }
   let st = 'w'; if (t > T_WHEEL) st = 'x'; if (t > T_WHEEL + T_EXTRA) st = 'c' + Math.max(1, Math.ceil((S.playAt - now()) / 1000));
   if (st !== stage) { stage = st;
@@ -3902,7 +3914,6 @@ function render() {
   const foc = document.activeElement?.id === 'own' ? $('#own').value : null; if (tv) { document.body.dataset.tv = 1; document.body.classList.toggle('many', S?.players.length > 10); }
   if (ph === 'final' && fresh) champion(); if (fresh) wildOff();
   paintBg(); app.innerHTML = ((tv && TV[ph]) || SCR[ph])(); if (foc !== null && $('#own')) { $('#own').value = foc; $('#own').focus({ preventScroll: true }); }
-  if (coach && COACH[ph]) (app.querySelector('header,.sheet') || app.firstChild).insertAdjacentHTML('afterend', `<div class="hint coach">${ui('graduation-cap')}<span>${COACH[ph]}</span></div>`);
   app.querySelectorAll('details').forEach((d, i) => d.open = !!open[i]);
   const sub = ph + S?.round + '.' + S?.cat, turnPage = ph === 'review' && sub !== lastSub; lastSub = sub; app.classList.toggle('in', fresh || turnPage); document.body.dataset.ph = ph; document.body.classList.toggle('hoja', ph === 'play' && !tv && !benched(S, me.id)); dock(); tint(ph);
   scrollTo(0, fresh || turnPage ? 0 : y);
@@ -3919,12 +3930,13 @@ function render() {
   }
   live();
 }
-let banWas = null, ownerWas = null, known = null, newIds = [];
+let gidWas = null, faseWas = null, banWas = null, ownerWas = null, known = null, newIds = [];
 const gameId = () => S.gid, turnId = () => S.gid + '.' + S.round;
 // todos los celulares recuerdan lo que ya salió, para que no se repita aunque la próxima sala la abra otro
 const remember = () => { LS('letras', S.used); LS('vistas2' + S.ed, S.usedX[S.ed] || []); if (S.seenOwn?.length) LS('propiasVistas', S.seenOwn); };
 function changed() {
   if (S && tv) joining = null; else if (S && P(me.id)) { wasIn = true; joining = null; } else if (S && wasIn && !joining) { quit(); return toast('Saliste de la sala'); }
+  if (S) { if (gidWas && gidWas !== S.gid && !['lobby', 'final'].includes(faseWas) && S.phase === 'turn') toast('El anfitrión reinició la partida'); gidWas = S.gid; faseWas = S.phase; } else gidWas = null;
   if (S) { const ids = S.players.map(p => p.id); if (known) { const inn = ids.filter(x => !known.includes(x) && x !== me.id); if (inn.length) { sfx.join(); toast('¡Llegó ' + P(inn[0]).name + '!'); } else if (known.some(x => !ids.includes(x))) sfx.bye(); newIds = ids.filter(x => !known.includes(x)); } known = ids; if (ownerWas && ownerWas !== S.owner && P(S.owner)) { toast(S.owner === me.id ? '¡Ahora tú eres el anfitrión!' : P(S.owner).name + ' ahora es el anfitrión'); sfx.join(); } ownerWas = S.owner;
     const bn = S.players.filter(p => S.ban?.[p.id]).map(p => p.id + S.gid + S.ban[p.id]); if (banWas) for (const p of S.players) if (S.ban?.[p.id] && !banWas.includes(p.id + S.gid + S.ban[p.id])) { const una = S.ban[p.id] === S.round ? 'esta ronda' : 'la próxima ronda'; toast(p.id === me.id ? 'Te bloquearon por trampa: ' + una + ' solo miras' : p.name + ' queda bloqueado por trampa ' + una); sfx.p0(); if (p.id === me.id) buzz([120, 80, 120]); } banWas = bn; }
   if (S && draftRound !== turnId() && S.phase !== 'play' && S.phase !== 'collect' && S.phase !== 'review') { sentBasta = 0; }
@@ -3998,7 +4010,7 @@ function intoView(el) { const R = $('.rollo'); if (!R || !el?.isConnected || !el
 app.addEventListener('focusin', e => { if (e.target.dataset?.i !== undefined) for (const t of [60, 380]) setTimeout(() => intoView(e.target), t); });
 
 /* ───────── Campeones y podio para compartir ───────── */
-function champion() { if (coach || S.players.length < 2) return; const L = LS('campeones') || []; if (L.some(c => c.g === S.gid)) return; const w = ranking(S).filter(x => x.pos === 1); if (!w[0]?.t) return; LS('campeones', [{ g: S.gid, d: Date.now(), n: w.map(x => x.u.name).join(' y '), p: w[0].t, e: ed(S).name, r: ranking(S).flatMap(x => x.u.ps.map(p => [p.name, x.pos])) }, ...L].slice(0, 120)); }
+function champion() { if (S.players.length < 2) return; const L = LS('campeones') || []; if (L.some(c => c.g === S.gid)) return; const w = ranking(S).filter(x => x.pos === 1); if (!w[0]?.t) return; LS('campeones', [{ g: S.gid, d: Date.now(), n: w.map(x => x.u.name).join(' y '), p: w[0].t, e: ed(S).name, r: ranking(S).flatMap(x => x.u.ps.map(p => [p.name, x.pos])) }, ...L].slice(0, 120)); }
 /* Temporada: se arma con las partidas guardadas en este celular */
 function season() {
   const T = {}; for (const c of LS('campeones') || []) for (const [n, pos] of c.r || (/^Equipo /.test(c.n) ? [] : c.n.split(' y ').map(n => [n, 1]))) { const t = T[plain(n)] ||= { n, w: 0, g: 0, k: 0 }; t.g++; if (pos === 1) t.w++; if (pos < 4) t.k++; }
@@ -4042,8 +4054,6 @@ document.addEventListener('click', async e => {
     case 'sinclave': sure(b, 'Toca otra vez para quitarla', () => { llave = null; privK = null; LS('llave', null); closePop(); key = null; render(); }); break;
     case 'ponclave': { b.disabled = true; b.textContent = 'Revisando…'; let ok = false; try { ok = await ponClave($('#clave').value); } catch {} if (ok) { const n = $('#name')?.value.trim(); if (n) { me.name = n.slice(0, 14); LS('name', me.name); } closePop(); key = null; render(); toast('¡Listo! Ya puedes crear salas'); } else { b.disabled = false; b.textContent = 'Activar'; toast('Esa clave no es correcta'); } break; }
     case 'closepop': closePop(); break;
-    case 'practice': practice(); break;
-    case 'endpractice': quit(); break;
     case 'jointv': join($('#code').value, true); break;
     case 'person': openPop(personPop(v)); break;
     case 'team': act('team', { id: d.id, t: +v }); closePop(); break;
@@ -4056,6 +4066,8 @@ document.addEventListener('click', async e => {
     case 'newseason': sure(b, 'Toca otra vez para borrar la tabla y empezar de cero', () => { LS('campeones', []); key = ''; render(); }); break;
     case 'zero': for (let c = 0; c < nc(S); c++) act('pts', { c, id: d.id, p: 0 }); closePop(); toast(P(d.id)?.name + ' se queda con 0 en esta ronda'); break;
     case 'ban': act('ban', { id: d.id, on: v === '1' }); closePop(); break;
+    case 'letras': act('letras'); toast('Listo: la ruleta vuelve a tener todas las letras'); break;
+    case 'reinicia': sure(b, 'Toca otra vez para borrar los puntos y empezar de nuevo', () => act('start', { re: 1 })); break;
     case 'sharepod': sharePod(); break;
     case 'share': { const t = '¡Vamos a jugar Basta! Entra a la sala ' + S.code + ':'; try { if (navigator.share) return await navigator.share({ title: '¡Basta!', text: t, url: link() }); } catch (x) { if (x.name === 'AbortError') return; } try { await navigator.clipboard.writeText(t + ' ' + link()); toast('Enlace copiado. Pégalo en tu grupo.'); } catch { toast(link()); } break; }
     case 'emo': if (Date.now() - lastEmo < 350) break; lastEmo = Date.now(); fly(v, ''); Net.send('p', { id: me.id, e: v }, { qos: 0 }); break;
@@ -4096,7 +4108,7 @@ const hashCode = () => location.hash.match(/^#([a-z]{4})$/i)?.[1].toUpperCase();
 addEventListener('hashchange', () => { const c = hashCode(); if (S || joining) { if (!c || c === Net.code) return; bye(); quit(); history.replaceState(null, '', '#' + c); } key = null; render(); });
 
 /* Si hay una versión nueva publicada, el juego se actualiza solo (nunca a media sala) */
-const VER = '0e46976db5';
+const VER = 'beee91f26e';
 async function update() {
   if (S || joining || !/^https?:/.test(location.protocol) || document.hidden) return;
   try { const v = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).v; if (!v || v === VER || SS('nueva') === v || S || joining) return; const n = $('#name'); if (n?.value.trim()) LS('name', n.value.trim().slice(0, 14)); LS('av', me.av); SS('nueva', v); location.replace(location.pathname + '?v=' + v + location.hash); } catch {}
