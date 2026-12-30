@@ -1,1 +1,218 @@
-[["El gallo","El que le cantó a San Pedro"],["El diablito","Pórtate bien, cuatito, o te lleva el coloradito"],["La dama","Puliendo el paso por toda la calle real"],["El catrín","Don Ferruco en la Alameda su bastón quería tirar"],["El paraguas","Para el sol y para el agua"],["La sirena","Con los cantos de sirena no te vayas a marear"],["La escalera","Súbeme paso a pasito, no quieras pegar brinquitos"],["La botella","La herramienta del borracho"],["El barril","Tanto bebió el albañil, que quedó como barril"],["El árbol","El que a buen árbol se arrima, buena sombra le cobija"],["El melón","Me lo das o me lo quitas"],["El valiente","Por qué le corres, cobarde, trayendo tan buen puñal"],["El gorrito","Ponle su gorrito al nene, no se nos vaya a resfriar"],["La muerte","La muerte tilica y flaca"],["La pera","El que espera desespera"],["La bandera","Verde, blanco y colorado, la bandera del soldado"],["El bandolón","Tocando su bandolón está el mariachi Simón"],["El violoncello","Creciendo se fue hasta el cielo, y como no fue violín, tuvo que ser violoncello"],["La garza","Al otro lado del río, pico de garza morena"],["El pájaro","Tú me traes a puros brincos, como pájaro en la rama"],["La mano","La que saluda al llegar y dice adiós al partir"],["La bota","Una bota igual que la otra"],["La luna","El farol de los enamorados"],["El cotorro","Cotorro, cotorro, saca la pata y empiézame a platicar"],["El borracho","Ah, qué borracho tan necio, ya no lo puedo aguantar"],["El charro","Montando su cuaco prieto, no hay quien le gane al jaripeo"],["El corazón","No me extrañes, corazón, que regreso en el camión"],["La sandía","La barriga que Juan tenía era de puritita sandía"],["El tambor","No te arrugues, cuero viejo, que te quiero pa’ tambor"],["El camarón","Camarón que se duerme, se lo lleva la corriente"],["Las jaras","Las jaras del viejo Adán, donde pegan, dan"],["El músico","El músico trompa de hule, ya no me quiere tocar"],["La araña","Atarántamela a palos, no me la dejes llegar"],["El soldado","Uno, dos y tres, el soldado p’al cuartel"],["La estrella","La guía de los marineros"],["El cazo","El caso que te hago es poco"],["El mundo","Este mundo es una bola y nosotros un bolón"],["El danzante","Al compás del caracol, danza y danza bajo el sol"],["El nopal","Al nopal lo van a ver nomás cuando tiene tunas"],["El alacrán","El que con la cola pica, le dan una paliza"],["La rosa","Rosita, Rosaura, ven, que te quiero ahora"],["La calavera","Al pasar por el panteón me encontré un calaverón"],["La campana","Tú con la campana y yo con tu hermana"],["El cantarito","Tanto va el cántaro al agua, que se quiebra y te moja las enaguas"],["El venado","Saltando va buscando, pero no ve nada"],["El sol","La cobija de los pobres"],["La corona","El sombrero de los reyes"],["La chalupa","Rema y rema va Lupita, sentada en su chalupita"],["El pino","Fresco y oloroso, en todo tiempo hermoso"],["El pescado","El que por la boca muere, aunque mudo fuere"],["La palma","Palmero, sube a la palma y bájame un coco real"],["La maceta","El que nace pa’ maceta, no sale del corredor"],["El arpa","Arpa vieja de mi suegra, ya no sirves pa’ tocar"],["La rana","Al ver a la verde rana, qué brinco pegó tu hermana"]]
+[
+[
+"El gallo",
+"No me levanta ni un gallo,\n¡pero a comer nunca fallo!"
+],
+[
+"El diablito",
+"En la iglesia es angelito\n¡y en la casa es un diablito!"
+],
+[
+"La dama",
+"«Ya voy llegando», y la dama\nno sale ni de la cama"
+],
+[
+"El catrín",
+"Muy elegante el catrín\n¡y debe hasta el calcetín!"
+],
+[
+"El paraguas",
+"Me gritaron: «¡Aguas, aguas!»,\n¡y yo sacando el paraguas!"
+],
+[
+"La sirena",
+"Canté anoche cual sirena;\nhoy vi el video, ¡qué pena!"
+],
+[
+"La escalera",
+"En mi casa la escalera\nes la silla de madera"
+],
+[
+"La botella",
+"Deja un traguito, ¡siempre ella!,\npor no tirar la botella"
+],
+[
+"El barril",
+"Empecé dieta en abril\n¡y en mayo ya era barril!"
+],
+[
+"El árbol",
+"Un mes regué el arbolito,\ny es de plástico, ¡bendito!"
+],
+[
+"El melón",
+"Juró que es dulce el melón\n¡y sabe a puro cartón!"
+],
+[
+"El valiente",
+"En Facebook es muy valiente\ny se calla ante la gente"
+],
+[
+"El gorrito",
+"Mi mamá siente un friito\n¡y a mí me pone el gorrito!"
+],
+[
+"La muerte",
+"Con gripa siente la muerte\nmi marido, el hombre fuerte"
+],
+[
+"La pera",
+"Mi dieta siempre me espera:\nhoy son tacos, luego pera"
+],
+[
+"La bandera",
+"Honores a la bandera,\n¡y el sol como una caldera!"
+],
+[
+"El bandolón",
+"Si oigo fiesta y bandolón,\n¡caigo sin invitación!"
+],
+[
+"El violoncello",
+"Toca el niño el violonchelo\n¡y yo ya me jalo el pelo!"
+],
+[
+"La garza",
+"En tacones, doña Esparza\ncamina como una garza"
+],
+[
+"El pájaro",
+"«Miren aquí, al pajarito»,\n¡y siempre salgo bizquito!"
+],
+[
+"La mano",
+"Dijo: «Te doy una mano»,\n¡y se durmió bien temprano!"
+],
+[
+"La bota",
+"Mi mamá no usa la bota:\n¡con la chancla te derrota!"
+],
+[
+"La luna",
+"Me prometiste la luna\n¡y no pagas ni una tuna!"
+],
+[
+"El cotorro",
+"Llama mi tía, el cotorro:\ndos horas, ¡pido socorro!"
+],
+[
+"El borracho",
+"«Te quiero mucho, muchacho»,\nrepite y llora el borracho"
+],
+[
+"El charro",
+"Llegó a la boda de charro\n¡y se fue empujando el carro!"
+],
+[
+"El corazón",
+"Se llevó mi corazón\ny el cargador, ¡qué ladrón!"
+],
+[
+"La sandía",
+"Fui nomás por la sandía\n¡y gasté lo de ese día!"
+],
+[
+"El tambor",
+"¿Quién le regaló el tambor?\nFue mi cuñado, ¡qué amor!"
+],
+[
+"El camarón",
+"Pedí un coctel, y el ladrón\n¡trajo un solo camarón!"
+],
+[
+"Las jaras",
+"Cupido, apunta tus jaras:\n¡siempre me tocan las caras!"
+],
+[
+"El músico",
+"Desafina el musiquito\n¡y cobra por cada grito!"
+],
+[
+"La araña",
+"Grita mi papá: «¡Una araña!»,\ny mi mamá lo regaña"
+],
+[
+"El soldado",
+"Mi marido es buen soldado:\ncarga y calla en el mandado"
+],
+[
+"La estrella",
+"En sus fotos es estrella;\nen persona, ¿quién es ella?"
+],
+[
+"El cazo",
+"Dejan remojando el cazo\ntres días, ¡qué cochinazo!"
+],
+[
+"El mundo",
+"Invité solo a Raimundo\n¡y me trajo a todo el mundo!"
+],
+[
+"El danzante",
+"Pisa a todas el danzante\ny se cree muy elegante"
+],
+[
+"El nopal",
+"Dice «sorry» muy formal,\n¡con la cara de nopal!"
+],
+[
+"El alacrán",
+"Pica más que un alacrán\nla salsita de don Juan"
+],
+[
+"La rosa",
+"Si me regala una rosa,\n¡es que ya hizo alguna cosa!"
+],
+[
+"La calavera",
+"Fui al Seguro, y en la espera\n¡me volví una calavera!"
+],
+[
+"La campana",
+"Cuando suena la campana,\n¡salgo hasta por la ventana!"
+],
+[
+"El cantarito",
+"¿Quién rompió mi cantarito?\nSiempre dicen que el gatito"
+],
+[
+"El venado",
+"Le cobré lo que he prestado\n¡y corrió como venado!"
+],
+[
+"El sol",
+"Rumbo al trabajo, y con sol,\ncamino cual caracol"
+],
+[
+"La corona",
+"Lava un plato y, ¡qué persona!,\nya pide trono y corona"
+],
+[
+"La chalupa",
+"La dieta ya ni me ocupa\ncuando huelo una chalupa"
+],
+[
+"El pino",
+"Llega marzo, y el vecino\n¡todavía tiene el pino!"
+],
+[
+"El pescado",
+"Cuenta que pescó un pescado\n¡y lo compró en el mercado!"
+],
+[
+"La palma",
+"Quise en la playa una palma,\n¡y con niños no hay ni calma!"
+],
+[
+"La maceta",
+"En mi casa una cubeta\nse jubila de maceta"
+],
+[
+"El arpa",
+"Fiesta en el patio con arpa;\n¡llovió y se cayó la carpa!"
+],
+[
+"La rana",
+"Metió mi niño una rana\n¡en la bolsa de su hermana!"
+]
+]
