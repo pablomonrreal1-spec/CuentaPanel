@@ -14,7 +14,7 @@ D = 'Arma tu tabla con las cartas que quieras y juega en vivo con tus amigos, ca
 html = f'''<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Lotería</title>
 <meta name="claude:search" content="Lotería mexicana en español para celular, con 54 cartas ilustradas, papel picado, mantel de hule y talavera. Cada jugador escoge las 16 cartas de su tabla, la baraja sale al azar, una voz canta cada carta con su dicho y se marca con frijoles, maíz, corcholatas o piedritas hasta gritar ¡Buenas! Se juega solo contra rivales de la casa o en mesas con código y chat de voz. Parecido al bingo.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e8308c">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4a1470">
 <meta name="description" content="{D}"><meta property="og:title" content="¡Lotería! Corre y se va corriendo"><meta property="og:description" content="{D}"><meta property="og:image" content="{U}portada.png"><meta property="og:url" content="{U}">
 <link rel="icon" type="image/png" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lotería"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

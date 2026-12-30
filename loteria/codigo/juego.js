@@ -8,10 +8,10 @@ const baraja = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const
 const TODAS = CARTAS.map((_, i) => i), alAzar = () => baraja(TODAS).slice(0, 16);
 const rid = k => R(k, () => 'abcdefghjkmnpqrstuvwxyz23456789'[azar(31)]);
 const uri = s => 'data:image/svg+xml,' + encodeURIComponent(s);
-const ART = []; const art = i => ART[i] ||= uri(dibujo(i));
+const art = i => `cartas/${String(i + 1).padStart(2, '0')}.webp`;
 const carta = i => `<span class="ct"><img src="${art(i)}" alt="" draggable="false"><b>${i + 1}</b><i${CARTAS[i][0].length > 11 ? ' class="lg"' : ''}>${CARTAS[i][0]}</i></span>`;
 const ico = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" ${x}>${d}</svg>`;
-const IC = { x: ico('<path d="M5 5l14 14M19 5L5 19"/>'), mic: ico('<rect x="9" y="2.500" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500"/>'), nomic: ico('<rect x="9" y="2.500" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500M3 3l18 18"/>'), son: ico('<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19.500 5.500a9 9 0 0 1 0 13"/>'), noson: ico('<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/>'), men: ico('<path d="M4 6.500h16M4 12h16M4 17.500h16"/>'), pau: ico('<path d="M8 5v14M16 5v14" stroke-width="4.500"/>'), pla: ico('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'), gen: ico('<circle cx="9" cy="8" r="4" fill="currentColor"/><path d="M2 21c0-9 14-9 14 0M17 5a3.500 3.500 0 0 1 0 6.500M19.500 15q2.500 2 2.500 6"/>'), com: ico('<path d="M12 15V3M7 7.500L12 3l5 4.500M5 12v8.500h14V12"/>'), dad: ico('<rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M8.500 8.500h.1M15.500 8.500h.1M12 12h.1M8.500 15.500h.1M15.500 15.500h.1" stroke-width="3.500"/>'), gir: ico('<path d="M20 11a8 8 0 0 0-14.500-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.500 4L21 14.500M21 20v-5.500h-5.500"/>'), pue: ico('<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>') };
+const IC = { cor: ico('<path d="M3.500 18L2.500 7l5.500 4.500L12 4.500l4 7L21.500 7l-1 11z" fill="currentColor"/>'), x: ico('<path d="M5 5l14 14M19 5L5 19"/>'), mic: ico('<rect x="9" y="2.500" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500"/>'), nomic: ico('<rect x="9" y="2.500" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500M3 3l18 18"/>'), son: ico('<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19.500 5.500a9 9 0 0 1 0 13"/>'), noson: ico('<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/>'), men: ico('<path d="M4 6.500h16M4 12h16M4 17.500h16"/>'), pau: ico('<path d="M8 5v14M16 5v14" stroke-width="4.500"/>'), pla: ico('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'), gen: ico('<circle cx="9" cy="8" r="4" fill="currentColor"/><path d="M2 21c0-9 14-9 14 0M17 5a3.500 3.500 0 0 1 0 6.500M19.500 15q2.500 2 2.500 6"/>'), com: ico('<path d="M12 15V3M7 7.500L12 3l5 4.500M5 12v8.500h14V12"/>'), dad: ico('<rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M8.500 8.500h.1M15.500 8.500h.1M12 12h.1M8.500 15.500h.1M15.500 15.500h.1" stroke-width="3.500"/>'), gir: ico('<path d="M20 11a8 8 0 0 0-14.500-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.500 4L21 14.500M21 20v-5.500h-5.500"/>'), pue: ico('<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>') };
 
 /* ───────── Adornos: papel picado, mantel, talavera, fichas ───────── */
 const picado = (() => { let n = 0; const H = { flor: R(8, i => `<ellipse cx="50" cy="29" rx="4.600" ry="10" transform="rotate(${i * 45} 50 43)"/>`) + '<circle cx="50" cy="43" r="3"/>', sol: '<circle cx="50" cy="43" r="8"/>' + R(12, i => `<path d="M47.500 31l2.500-9 2.500 9z" transform="rotate(${i * 30} 50 43)"/>`), cor: '<path d="M50 61Q30 46 33 34Q37 24 50 34Q63 24 67 34Q70 46 50 61z"/>', est: R(5, i => `<path d="M50 40l-6-7 6-13 6 13z" transform="rotate(${i * 72} 50 43)"/>`), ave: '<path d="M27 42Q38 28 48 38Q60 22 74 26Q66 32 64 42Q58 56 44 54L32 62L36 50z"/>' };
@@ -39,6 +39,7 @@ const MODOS = {
   fila: ['Fila', cu4(r => cu4(c => r * 4 + c))], columna: ['Columna', cu4(c => cu4(r => r * 4 + c))], diagonal: ['Diagonal', [[0, 5, 10, 15], [3, 6, 9, 12]]],
   esquinas: ['Esquinas', [[0, 3, 12, 15]]], cuadro: ['Cuadrito', [0, 1, 2, 4, 5, 6, 8, 9, 10].map(i => [i, i + 1, i + 4, i + 5])], llena: ['Tabla llena', [[...Array(16).keys()]]]
 };
+const CON = { fila: 'una fila', columna: 'una columna', diagonal: 'una diagonal', esquinas: 'las cuatro esquinas', cuadro: 'un cuadrito', llena: 'la tabla llena' };
 const mini = k => { const s = { fila: MODOS.fila[1][1], columna: MODOS.columna[1][1], cuadro: MODOS.cuadro[1][4] }[k] || MODOS[k][1][0]; return `<span class="mi">${R(16, i => `<u${s.includes(i) ? ' class="s"' : ''}></u>`)}</span>`; };
 const gana = (ok, modos) => { for (const k of ['llena', ...Object.keys(MODOS)]) if (modos.includes(k)) for (const c of MODOS[k][1]) if (c.every(ok)) return { k, c }; return null; };
 const faltan = (ok, modos) => Math.min(...modos.flatMap(k => MODOS[k][1].map(c => c.filter(i => !ok(i)).length)));
@@ -47,7 +48,17 @@ const VEL = { lenta: ['Tranquila', 7200], normal: ['Normal', 5400], rapida: ['R�
 /* ───────── Sonido y gritón ───────── */
 const Snd = {
   x: null, buf: {}, src: null,
-  abre() { if (this.x) { if (this.x.state !== 'running') this.x.resume().catch(() => {}); return; } try { const x = this.x = new (window.AudioContext || webkitAudioContext)(); this.m = x.createGain(); this.m.gain.value = .8; this.m.connect(x.destination); const n = x.sampleRate * .5; this.nb = x.createBuffer(1, n, x.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; x.resume().catch(() => {}); } catch {} },
+  /* iPhone solo activa el audio con toque terminado (touchend o click), y el interruptor lateral lo calla si la página no se declara como reproductor */
+  sesion() { try { if (navigator.audioSession) navigator.audioSession.type = Voz.on ? 'play-and-record' : 'playback'; } catch {} },
+  get listo() { return this.x?.state === 'running'; },
+  abre(toque) {
+    this.sesion();
+    if (!this.x) try { const x = this.x = new (window.AudioContext || webkitAudioContext)(); this.m = x.createGain(); this.m.gain.value = .8; this.m.connect(x.destination); const n = x.sampleRate * .5 | 0; this.nb = x.createBuffer(1, n, x.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; x.onstatechange = () => avisoSon(); } catch {}
+    if (!toque || !this.x) return;
+    if (this.x.state !== 'running') { this.x.resume().then(avisoSon, () => {}); const s = this.x.createBufferSource(); s.buffer = this.x.createBuffer(1, 1, 22050); s.connect(this.x.destination); s.start(0); }
+    if (!this.el) { const e = this.el = new Audio(); e.playsInline = true; e.setAttribute('playsinline', ''); e.src = MUDO; const p = e.play(); p?.catch(() => { this.el = null; });
+      if (!navigator.audioSession && /iP(hone|ad|od)|Macintosh.*Mobile/.test(navigator.userAgent)) { const f = this.fondo = new Audio(MUDO); f.loop = true; f.playsInline = true; f.setAttribute('x-webkit-airplay', 'deny'); f.play().catch(() => {}); } }
+  },
   nota(h, at = 0, d = .5, v = .2, ty = 'sine') { if (!this.x || !op.fx) return; const x = this.x, o = x.createOscillator(), g = x.createGain(), t = x.currentTime + at; o.type = ty; o.frequency.value = h; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g).connect(this.m); o.start(t); o.stop(t + d + .05); },
   mar(h, at = 0, v = .2) { this.nota(h, at, .55, v); this.nota(h * 3.93, at, .12, v * .35); },
   ras(at, d, f, v) { if (!this.x || !op.fx) return; const x = this.x, s = x.createBufferSource(), q = x.createBiquadFilter(), g = x.createGain(), t = x.currentTime + at; s.buffer = this.nb; q.type = 'bandpass'; q.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(q).connect(g).connect(this.m); s.start(t, Math.random() * .2); s.stop(t + d + .02); },
@@ -56,14 +67,18 @@ const Snd = {
   gana() { [[523, 0], [659, .13], [784, .26], [1047, .39], [784, .56], [1047, .69], [1319, .86], [1047, 1.050], [1319, 1.180], [1568, 1.350]].forEach(([h, t]) => { this.mar(h, t, .22); this.mar(h * .75, t, .12); }); [0, .39, .86, 1.350].forEach(t => this.nota(131, t, .5, .25, 'triangle')); },
   trae(k, f) { const u = `voz/${k}/${f}.mp3`; return this.buf[u] ||= fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ({ b })).catch(e => { delete this.buf[u]; throw e; }); },
   async di(f, corto) {
-    if (!op.voz || document.hidden) return; const k = op.gri, n = this.tur = (this.tur || 0) + 1; this.calla(); this.abre();
-    try { const o = await this.trae(k, f); const a = o.a ||= await new Promise((s, e) => this.x.decodeAudioData(o.b.slice(0), s, e)); if (n !== this.tur) return; const s = this.src = this.x.createBufferSource(), g = this.x.createGain(); g.gain.value = 1.250; s.buffer = a; s.connect(g).connect(this.x.destination); corto ? s.start(0, 0, TIEMPOS[k][f][0]) : s.start(0); }
+    if (!op.voz || document.hidden) return; const k = op.gri, n = this.tur = (this.tur || 0) + 1; this.calla(); this.abre(); if (this.x && !this.listo) await Promise.race([this.x.resume().catch(() => {}), new Promise(z => setTimeout(z, 250))]);
+    try { if (!this.listo) { const e = this.el; if (!e) throw 0; e.src = `voz/${k}/${f}.mp3`; await e.play(); clearTimeout(this.ct); if (corto) this.ct = setTimeout(() => e.pause(), TIEMPOS[k][f][0] * 1000); return; }
+      const o = await this.trae(k, f); const a = o.a ||= await new Promise((s, e) => this.x.decodeAudioData(o.b.slice(0), s, e)); if (n !== this.tur) return; const s = this.src = this.x.createBufferSource(), g = this.x.createGain(); g.gain.value = 1.250; s.buffer = a; s.connect(g).connect(this.x.destination); corto ? s.start(0, 0, TIEMPOS[k][f][0]) : s.start(0); }
     catch { if (n !== this.tur || !window.speechSynthesis) return; const i = +f - 1, tx = CARTAS[i] ? CARTAS[i][0] + (corto ? '' : '. ' + CARTAS[i][4]) : { inicio: '¡Corre y se va corriendo!', buenas: '¡Buenas! ¡Tenemos lotería!', empate: '¡Buenas! ¡Hay empate!', falsa: '¡Falsa alarma!', fin: '¡Se acabó la baraja!' }[f], u = new SpeechSynthesisUtterance(tx), v = speechSynthesis.getVoices(); u.lang = 'es-MX'; u.voice = v.find(q => /es[-_]MX/i.test(q.lang)) || v.find(q => /^es/i.test(q.lang)) || null; u.rate = 1.050; speechSynthesis.speak(u); }
   },
-  calla() { try { this.src?.stop(); } catch {} this.src = null; try { speechSynthesis.cancel(); } catch {} },
-  async precarga() { for (let i = 1; i <= 54; i++) try { await this.trae(op.gri, String(i).padStart(2, '0')); } catch { return; } }
+  calla() { try { this.src?.stop(); } catch {} this.src = null; try { if (this.el && this.el.src !== MUDO) this.el.pause(); } catch {} try { speechSynthesis.cancel(); } catch {} },
+  async precarga() { TODAS.forEach(i => { (new Image()).src = art(i); }); for (let i = 1; i <= 54; i++) try { await this.trae(op.gri, String(i).padStart(2, '0')); } catch { return; } }
 };
-addEventListener('pointerdown', () => Snd.abre(), true);
+for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, () => Snd.abre(true), { capture: true, passive: true });
+const MUDO = (() => { const n = 2205, b = new Uint8Array(44 + n * 2), d = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0)); w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 22050, true); d.setUint32(28, 44100, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true); return 'data:audio/wav;base64,' + btoa(String.fromCharCode(...b)); })();
+/* Si la partida sigue y el audio está dormido (página recargada, llamada), se pide un toque */
+const avisoSon = () => { const q = S?.fase === 'juego' && op.voz && Snd.x && !Snd.listo && !Snd.el, e = $('#son'); if (e) e.hidden = !q; };
 
 /* ───────── Estado ───────── */
 const op = Object.assign({ voz: true, fx: true, gri: 'a', ficha: 0, marco: 0 }, LS('op')), guardaOp = () => LS('op', op);
@@ -75,7 +90,17 @@ const EN_MARCO = /claudeusercontent|claude\.ai/.test(location.hostname);
 const host = () => !!S && S.host === me.id, yo = () => S?.jug.find(p => p.id === me.id), J = id => S?.jug.find(p => p.id === id);
 const enLinea = id => id === me.id || /^bot/.test(id) || !!Net.peers[id] || !!S?.solo;
 const BOTS = [['Doña Lupe', 2], ['Don Chuy', 25], ['Tía Cata', 40]];
-const nueva = solo => ({ code: solo ? '' : Net.code, solo: solo ? 1 : 0, host: me.id, ep: 1, sq: 0, fase: 'sala', ronda: 0, cfg: { modos: ['fila', 'columna', 'diagonal', 'esquinas'], vel: 'normal', ayuda: false, bots: solo ? 3 : 0 }, modos: [], jug: [{ id: me.id, n: me.n, av: me.av, t: null, l: 0, pts: 0 }], sal: [], pausa: false, gan: [] });
+const nueva = (solo, pz) => ({ due: me.id, pz, code: solo ? '' : Net.code, solo: solo ? 1 : 0, host: me.id, ep: 1, sq: 0, fase: 'sala', ronda: 0, cfg: { modos: ['fila', 'columna', 'diagonal', 'esquinas'], vel: 'normal', ayuda: false, bots: solo ? 3 : 0 }, modos: [], jug: [{ id: me.id, n: me.n, av: me.av, t: null, l: 0, pts: 0 }], sal: [], pausa: false, gan: [] });
+
+/* ───────── Clave de anfitrión: la misma de Basta. Cada mesa y cada ronda van firmadas y todos los celulares revisan la firma ───────── */
+const PUB = { kty: 'EC', crv: 'P-256', x: 'QHOm4gCvUrWoEQGTZrw7H2Ht1YCLzCBJJD2vEUmXhVI', y: 'bnBjYGxel6wmiji8qdXdJhY15jyyr0UhxvwHJQIh5jU' }, ECD = { name: 'ECDSA', namedCurve: 'P-256' }, SGN = { name: 'ECDSA', hash: 'SHA-256' };
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), unb = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+let llave = LS('llave'), privK = null; const vistos = new Map(), textoPase = (c, r, g, at) => new TextEncoder().encode(['loteria', c, r, g, at].join('|'));
+async function pase(c, r) { privK ||= await crypto.subtle.importKey('jwk', { ...PUB, d: llave }, ECD, false, ['sign']); const g = rid(8), at = Date.now(); return { g, at, f: b64(await crypto.subtle.sign(SGN, privK, textoPase(c, r, g, at))) }; }
+const revisa = async (c, r, z) => crypto.subtle.verify(SGN, await crypto.subtle.importKey('jwk', PUB, ECD, false, ['verify']), unb(z.f), textoPase(c, r, z.g, z.at));
+async function firmada(z) { const p = z.pz; if (typeof p?.f !== 'string' || !(Math.abs(Date.now() - p.at) < 1296e5)) return false; const k = [z.code, z.ronda, p.g, p.at, p.f].join('|'); if (!vistos.has(k)) vistos.set(k, await revisa(z.code, z.ronda, p).catch(() => false)); return vistos.get(k); }
+async function pruebaLlave(d) { const antes = llave; llave = d; privK = null; try { const z = await pase('AAAA', 0); if (await revisa('AAAA', 0, z)) { LS('llave', d); LS('sinllave', null); return true; } } catch {} llave = antes; privK = null; return false; }
+async function ponClave(t) { const te = new TextEncoder(), k = await crypto.subtle.importKey('raw', te.encode(t.toUpperCase().replace(/[^A-Z0-9]/g, '')), 'PBKDF2', false, ['deriveBits']); return pruebaLlave(b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('basta-anfitrion'), iterations: 300000 }, k, 256)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')); }
 
 /* ───────── Quien coordina la mesa ───────── */
 function empuja() { if (!host()) return; S.sq++; SS('host', { S, mazo, at: Date.now() }); if (!S.solo) Net.send('s', { S }); cambio(); }
@@ -93,7 +118,7 @@ function aplica(m) {
   else if (!jefe) return;
   else if (m.k === 'cfg') { if (S.fase === 'juego') return; Object.assign(S.cfg, m.c); if ('bots' in m.c) ponBots(); }
   else if (m.k === 'quita') { S.jug = S.jug.filter(q => q.id !== m.id); }
-  else if (m.k === 'empieza') { if (!listos()) return; S.jug = S.jug.filter(q => enLinea(q.id)); S.jug.forEach(q => { q.e = 0; if (!vale(q.t)) q.t = alAzar(); if (/^bot/.test(q.id)) q.t = alAzar(); }); S.ronda++; S.modos = [...S.cfg.modos]; mazo = baraja(TODAS); Object.assign(S, { fase: 'juego', sal: [], gan: [], pausa: false }); prox = Date.now() + 4300; }
+  else if (m.k === 'empieza') { if (!listos() || !m.pz && !S.solo) return; S.pz = m.pz; S.jug = S.jug.filter(q => enLinea(q.id)); S.jug.forEach(q => { q.e = 0; if (!vale(q.t)) q.t = alAzar(); if (/^bot/.test(q.id)) q.t = alAzar(); }); S.ronda++; S.modos = [...S.cfg.modos]; mazo = baraja(TODAS); Object.assign(S, { fase: 'juego', sal: [], gan: [], pausa: false }); prox = Date.now() + 4300; }
   else if (m.k === 'sigue') { if (S.fase !== 'fin' || !mazo.length) return; Object.assign(S, { fase: 'juego', modos: ['llena'], gan: [], pausa: false }); prox = Date.now() + 2600; }
   else if (m.k === 'pausa') { S.pausa = !S.pausa; prox = Math.max(prox, Date.now() + 900); }
   else if (m.k === 'mesa') { S.fase = 'sala'; S.sal = []; S.gan = []; pend = null; }
@@ -112,10 +137,11 @@ function saca() {
   prox = Date.now() + (mazo.length ? Math.max(VEL[v][1], dur + 900) : 9000); S.dur = prox - Date.now(); empuja();
   const n = S.sal.length, r = S.ronda; S.jug.filter(p => /^bot/.test(p.id)).forEach(p => { if (gana(i => S.sal.includes(p.t[i]), S.modos)) setTimeout(() => host() && S.ronda === r && S.fase === 'juego' && !S.pausa && grito(p), 2100 + azar(3200)); });
 }
+const retoma = () => { mazo = baraja(TODAS.filter(i => !S.sal.includes(i))); S.host = me.id; S.ep++; S.sq = 0; prox = Date.now() + 4000; ultS = Date.now(); };
 setInterval(() => {
   if (!S) return;
   if (host()) { if (S.fase === 'juego' && !S.pausa && !pend && Date.now() >= prox) saca(); }
-  else if (!S.solo && Date.now() - ultS > 15000 && Net.up) { const f = S.jug.find(p => p.id !== S.host && !/^bot/.test(p.id) && enLinea(p.id)); if (f?.id === me.id) { mazo = baraja(TODAS.filter(i => !S.sal.includes(i))); S.host = me.id; S.ep++; S.sq = 0; prox = Date.now() + 4000; ultS = Date.now(); toast('Ahora tú llevas la mesa'); empuja(); } }
+  else if (!S.solo && Date.now() - ultS > 15000 && Net.up) { const f = S.jug.find(p => p.id !== S.host && !/^bot/.test(p.id) && enLinea(p.id)); if (f?.id === me.id) { retoma(); toast('Te toca cantar mientras vuelve el anfitrión'); empuja(); } }
 }, 150);
 setInterval(() => { if (host() && !S.solo) { S.sq++; Net.send('s', { S }); } }, 4000);
 
@@ -142,11 +168,11 @@ const Net = {
   leave() { clearInterval(this.hb); if (this.code) this.send('p', { id: me.id, bye: 1 }); const c = this.conns; setTimeout(() => c.forEach(k => k.end(true)), 400); this.conns = []; this.code = ''; this.peers = {}; Voz.fin(); },
   async send(tp, m) { if (!this.key || !this.code) return; const top = this.top, cs = this.conns, iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, new TextEncoder().encode(JSON.stringify({ ...m, _: rid(12) })))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); for (const k of cs) if (k.connected) k.publish(top + tp, b, { qos: 1, properties: { messageExpiryInterval: 20 } }, () => {}); },
   ping() { this.send('p', { id: me.id, v: Voz.on ? 1 : 0, m: Voz.on && !Voz.mute ? 1 : 0 }); },
-  got(tp, m) {
+  async got(tp, m) {
     if (tp === 'p' && m.id !== me.id) { if (m.bye) { delete this.peers[m.id]; Voz.drop(m.id); return cambio(); } const nue = !this.peers[m.id], a = this.peers[m.id]; this.peers[m.id] = { v: m.v, m: m.m, at: Date.now() }; if (nue) this.ping(); Voz.see(m.id, m.v); if (nue || a.v !== m.v || a.m !== m.m) cambio(); }
     if (tp === 'a' && host() && m.from !== me.id) { this.peers[m.from] ||= { at: Date.now() }; aplica(m); }
     if (tp === 'f') falsa(m.id);
-    if (tp === 's' && m.S && m.S.host !== me.id) recibe(m.S);
+    if (tp === 's' && m.S && m.S.host !== me.id && m.S.code === this.code) { if (await firmada(m.S)) recibe(m.S); else if (uniendo) { clearTimeout(uniendo); uniendo = null; this.leave(); SS('code', null); toast('Esa mesa no la abrió el anfitrión del juego'); } }
     if (tp === 'r' && m.to === me.id) Voz.sig(m);
   }
 };
@@ -156,6 +182,7 @@ function recibe(z) {
   if (S && (z.ep < S.ep || (z.ep === S.ep && z.host === S.host && z.sq <= S.sq))) return;
   ultS = Date.now(); const antes = !!S && !!yo(); S = z; SS('host', null);
   if (uniendo) { clearTimeout(uniendo); uniendo = null; vista = 'armar'; }
+  if (llave && S.due === me.id && yo()) { retoma(); return empuja(); }
   if (!yo()) { if (antes) { sal(); return toast('Te sacaron de la mesa'); } if (Date.now() - (recibe.t || 0) > 2500) { recibe.t = Date.now(); Net.entra(); } }
   cambio();
 }
@@ -163,8 +190,8 @@ function recibe(z) {
 const Voz = {
   on: false, mute: false, st: null, pc: {},
   async toggle() { if (this.on) { this.mute = !this.mute; this.st.getAudioTracks().forEach(k => k.enabled = !this.mute); Net.ping(); toast(this.mute ? 'Micrófono en silencio' : 'Ya te escuchan'); return cambio(); }
-    try { this.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { return toast('El celular no dio permiso para usar el micrófono'); }
-    this.on = true; this.mute = false; Net.ping(); for (const k in Net.peers) this.see(k, Net.peers[k].v); cambio(); toast('Micrófono encendido. Ya pueden platicar'); },
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; this.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { return toast('El celular no dio permiso para usar el micrófono'); }
+    this.on = true; this.mute = false; Snd.sesion(); Net.ping(); for (const k in Net.peers) this.see(k, Net.peers[k].v); cambio(); toast('Micrófono encendido. Ya pueden platicar'); },
   see(id, v) { if (!v) { if (this.pc[id]) this.drop(id); return; } if (this.on && !this.pc[id] && me.id < id) this.call(id); },
   make(id) { const pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }), o = this.pc[id] = { pc, q: [] };
     this.st.getTracks().forEach(k => pc.addTrack(k, this.st)); pc.onicecandidate = e => e.candidate && Net.send('r', { to: id, from: me.id, c: e.candidate.toJSON() });
@@ -173,7 +200,7 @@ const Voz = {
   async call(id) { const { pc } = this.make(id); await pc.setLocalDescription(await pc.createOffer()); Net.send('r', { to: id, from: me.id, d: pc.localDescription.toJSON() }); },
   async sig(m) { if (!this.on) return; try { let o = this.pc[m.from]; if (m.d) { if (m.d.type === 'offer') { if (o) this.drop(m.from); o = this.make(m.from); await o.pc.setRemoteDescription(m.d); await o.pc.setLocalDescription(await o.pc.createAnswer()); Net.send('r', { to: m.from, from: me.id, d: o.pc.localDescription.toJSON() }); } else if (o) await o.pc.setRemoteDescription(m.d); if (o) { for (const k of o.q) await o.pc.addIceCandidate(k); o.q = []; } } else if (m.c && o) o.pc.remoteDescription ? await o.pc.addIceCandidate(m.c) : o.q.push(m.c); } catch {} },
   drop(id) { this.pc[id]?.pc.close(); delete this.pc[id]; document.getElementById('au_' + id)?.remove(); },
-  fin() { Object.keys(this.pc).forEach(k => this.drop(k)); this.st?.getTracks().forEach(k => k.stop()); this.on = false; this.st = null; }
+  fin() { Object.keys(this.pc).forEach(k => this.drop(k)); this.st?.getTracks().forEach(k => k.stop()); this.on = false; this.st = null; Snd.sesion(); }
 };
 
 /* ───────── Pantallas ───────── */
@@ -195,14 +222,14 @@ function pinta() {
   juego();
 }
 function inicio() {
-  app.innerHTML = `<div class="pan" id="ini"><div class="ray"></div>${picado(24, PPC)}<div class="cen"><div class="aba">${[0, 45, 2, 38, 26].map((c, i) => `<div style="transform:translateX(-50%) rotate(${(i - 2) * 15}deg);animation-delay:${i * .07}s">${carta(c)}</div>`).join('')}</div>
-  <h1 class="logo" aria-label="Lotería">${[...'¡Lotería!'].map((l, i) => `<span style="transform:translateY(${(Math.abs(i - 4) ** 2 * .9 - 6).toFixed(1)}px) rotate(${(i - 4) * 2}deg)">${l}</span>`).join('')}<small>Corre y se va corriendo</small></h1>
-  <div class="yo"><button class="av" data-a="av" aria-label="Cambiar tu carta de jugador" ${av(me.av)}></button><input class="in" id="nombre" maxlength="14" placeholder="¿Cómo te llamas?" autocomplete="off" value="${esc(me.n)}" aria-label="Tu nombre"></div>
-  <button class="b" data-a="crear">${IC.gen}Abrir una mesa</button><div class="dos"><button class="b tu" data-a="entrar">${IC.pue}Entrar</button><button class="b cr" data-a="solo">${IC.dad}Jugar solo</button></div></div><div class="sar" style="position:relative;z-index:2"></div></div>`;
+  const F0 = R(11, i => { const x = 2 + i * 9.600, y = 14 + 22 * Math.sin((i % 5.500) / 5.500 * Math.PI); return `<circle cx="${x}%" cy="${y.toFixed(1)}" r="9" fill="#ffcf4a" opacity=".35"/><circle cx="${x}%" cy="${y.toFixed(1)}" r="4.500" fill="#fff6c9" stroke="#e39a12" stroke-width="1.500"/>`; });
+  app.innerHTML = `<div class="pan" id="ini">${picado(24, PPC)}<div class="foc"><svg>${F0}</svg></div><div class="cen"><h1 class="logo"><img src="logo.webp" alt="¡Lotería! Corre y se va corriendo" width="900" height="672"></h1>
+  <div class="pz"><div class="yo"><button class="av" data-a="av" aria-label="Cambiar tu carta de jugador" ${av(me.av)}></button><input class="in" id="nombre" maxlength="14" placeholder="¿Cómo te llamas?" autocomplete="off" value="${esc(me.n)}" aria-label="Tu nombre"></div>
+  ${llave ? `<button class="b" data-a="crear">${IC.gen}Abrir una mesa</button><div class="dos"><button class="b tu" data-a="entrar">${IC.pue}Entrar</button><button class="b rs" data-a="solo">${IC.dad}Jugar solo</button></div>` : `<button class="b" data-a="entrar">${IC.pue}Entrar a la mesa</button>`}<button class="lig" data-a="clave">${IC.cor}${llave ? 'Clave de anfitrión activa' : 'Soy el anfitrión'}</button></div></div></div>`;
 }
 const tb = () => tablas[cual], llenas = () => tb().filter(x => x !== null).length;
 function armar() {
-  lev = -1; app.innerHTML = `<div class="pan" id="arm" style="background:${esc(CEMPA)};--pal:${esc(PAL)}"><header><h2>Arma tu tabla</h2><div class="pes" role="group" aria-label="Tus tablas guardadas">${[0, 1, 2].map(i => `<button data-a="cual" data-i="${i}" aria-label="Tabla ${i + 1}">${i + 1}</button>`).join('')}</div></header>
+  lev = -1; app.innerHTML = `<div class="pan" id="arm" style="background:radial-gradient(120% 60% at 50% 0,#fff3b0b0,#fff0 60%),linear-gradient(#fff0 30%,#b3480066),${esc(CEMPA)};--pal:${esc(PAL)}"><header><h2>Arma tu tabla</h2><div class="pes" role="group" aria-label="Tus tablas guardadas">${[0, 1, 2].map(i => `<button data-a="cual" data-i="${i}" aria-label="Tabla ${i + 1}">${i + 1}</button>`).join('')}</div></header>
   <div class="mesa"><div class="tab"></div><div class="lat"><div class="n"></div><button class="b rs" data-a="azar">Al azar</button><button class="b cr" data-a="revuelve">Revolver</button><button class="b cr" data-a="vacia">Vaciar</button><div class="sw"><button data-a="ficha" aria-label="Cambiar ficha"><img alt=""></button><button data-a="marco" aria-label="Cambiar color de la tabla"><span></span></button></div></div></div>
   <div class="est">${TODAS.map(i => `<button data-a="pon" data-i="${i}" aria-label="${CARTAS[i][0]}">${carta(i)}</button>`).join('')}</div><div class="abajo"><button class="b" data-a="listo"></button></div></div>`; armarV();
 }
@@ -225,15 +252,15 @@ function sala() {
   <div class="op"><h3>Rivales de la casa</h3><div class="fl">${[0, 1, 2, 3].slice(S.solo ? 1 : 0).map(k => `<button class="cp ${C.bots === k ? 'on' : ''}" data-a="bots" data-i="${k}" aria-pressed="${C.bots === k}" ${dis}>${k || 'Ninguno'}</button>`).join('')}</div></div>
   <div class="op"><h3>Ayuda</h3><div class="fl"><button class="cp ${C.ayuda ? 'on' : ''}" data-a="ayuda" aria-pressed="${C.ayuda}" ${ho ? '' : 'disabled'}>Avisar qué cartas te faltó marcar</button>${!ho && !C.ayuda ? '<p>Sin avisos: hay que poner atención</p>' : ''}</div></div>
   <div class="op"><h3>Voz que canta en tu celular</h3><div class="fl">${[['a', 'Gritona'], ['o', 'Gritón']].map(k => `<button class="cp ${op.gri === k[0] ? 'on' : ''}" data-a="gri" data-i="${k[0]}" aria-pressed="${op.gri === k[0]}">${IC.son.replace('<svg', '<svg width="20"')}${k[1]}</button>`).join('')}</div></div></div>
-  ${ho ? `<button class="b" data-a="empieza" ${faltan.length ? 'disabled' : ''}>${faltan.length ? (faltan.length === 1 ? `Falta la tabla de ${faltan[0].id === me.id ? 'ti' : esc(faltan[0].n)}` : `Faltan ${faltan.length} tablas`) : '¡Corre y se va!'}</button>` : `<p class="esp">${y?.e ? 'Espera la siguiente ronda' : `Esperando a que ${esc(J(S.host)?.n || 'la mesa')} empiece`}</p>`}
+  ${ho ? `<button class="b" data-a="empieza" ${faltan.length || !llave ? 'disabled' : ''}>${!llave ? 'Solo el anfitrión empieza' : faltan.length ? (faltan.length === 1 ? `Falta la tabla de ${faltan[0].id === me.id ? 'ti' : esc(faltan[0].n)}` : `Faltan ${faltan.length} tablas`) : '¡Corre y se va!'}</button>` : `<p class="esp">${y?.e ? 'Espera la siguiente ronda' : `Esperando a que ${esc(J(S.host)?.n || 'la mesa')} empiece`}</p>`}
   <button class="b cr ch" data-a="salir">Salir</button></div>`;
-  if (clave !== 'sala') app.innerHTML = `<div class="pan" id="sal" style="background:${esc(TALA)}">${picado(24, ['#e8308c', '#fbbd23', '#16a7a2', '#f07a1c', '#37a04f'])}<div id="salc"></div></div>`; const q = $('#salc'); if (q.dataset.h !== h) { q.innerHTML = h; q.dataset.h = h; $('#sal').scrollTop = st; }
+  if (clave !== 'sala') app.innerHTML = `<div class="pan" id="sal" style="background:radial-gradient(120% 60% at 50% 0,#fff9,#fff0 60%),linear-gradient(#0b1f5a26,#0b1f5a99),${esc(TALA)}">${picado(24, ['#e8308c', '#fbbd23', '#16a7a2', '#f07a1c', '#37a04f'])}<div id="salc"></div></div>`; const q = $('#salc'); if (q.dataset.h !== h) { q.innerHTML = h; q.dataset.h = h; $('#sal').scrollTop = st; }
 }
 function juego() {
   const y = yo(); if (!y?.t) return; const k = 'juego' + S.code + S.ronda, enc = i => S.sal.includes(y.t[i]);
   if (marcaK !== k) { marcaK = k; const g = SS('marcas'); marcas = new Set(g?.k === k ? g.m : []); vistas = g?.k === k ? S.sal.length : 0; bloq = 0; if (!S.sal.length) { Snd.baraja(); setTimeout(() => Snd.di('inicio'), 750); } Snd.precarga(); try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {} }
   if (clave !== k) { clave = k; hojaE.hidden = true;
-    app.innerHTML = `<div class="pan" id="jue" style="background:${esc(MANTEL)}"><div class="hud"><button class="rd" data-a="menu" aria-label="Opciones">${IC.men}</button><div class="q"></div><span id="hb" style="display:flex;gap:9px"></span></div><div class="lla"><div class="pil"><div class="maz"><span class="ct rev"><img src="${uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116">${F('M0 0h100v116H0z', '#d8273b')}${R(5, a => R(5, b => plana(a * 25, b * 29, 9, '#fbbd23', '#fff4da')))}${O(50, 58, 30, '#fff4da')}${flor(50, 58, 25, cS, cA, 8)}</svg>`)}" alt=""><i style="color:#fff4da">Lotería</i></span></div><div id="act"></div></div><div class="can"><h2></h2><p></p><div class="ult"></div><div class="tie"><i></i></div></div></div><div class="riv"></div><div class="tab" style="--m:${MARCOS[y.m || 0]}">${y.t.map((c, i) => `<button class="cas" data-a="cas" data-i="${i}" aria-label="${CARTAS[c][0]}">${carta(c)}</button>`).join('')}</div><div class="pie"><button class="b ro bue" data-a="buenas">¡Buenas!</button></div></div>`; $('#act').dataset.n = -1;
+    app.innerHTML = `<div class="pan" id="jue" style="background:radial-gradient(110% 70% at 50% 0,#eafff799,#fff0 60%),radial-gradient(circle at 50% 45%,#fff0 45%,#04333599),${esc(MANTEL)}"><div class="son" id="son" hidden><button class="b">${IC.son}Toca para oír al gritón</button></div><div class="hud"><button class="rd" data-a="menu" aria-label="Opciones">${IC.men}</button><div class="q"></div><span id="hb" style="display:flex;gap:9px"></span></div><div class="lla"><div class="pil"><div class="maz"><span class="ct rev"><img src="${uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116">${F('M0 0h100v116H0z', '#d8273b')}${R(5, a => R(5, b => plana(a * 25, b * 29, 9, '#fbbd23', '#fff4da')))}${O(50, 58, 30, '#fff4da')}${flor(50, 58, 25, cS, cA, 8)}</svg>`)}" alt=""><i style="color:#fff4da">Lotería</i></span></div><div id="act"></div></div><div class="can"><h2></h2><p></p><div class="ult"></div><div class="tie"><i></i></div></div></div><div class="riv"></div><div class="tab" style="--m:${MARCOS[y.m || 0]}">${y.t.map((c, i) => `<button class="cas" data-a="cas" data-i="${i}" aria-label="${CARTAS[c][0]}">${carta(c)}</button>`).join('')}</div><div class="pie"><button class="b ro bue" data-a="buenas">¡Buenas!</button></div></div>`; $('#act').dataset.n = -1;
   }
   $('.hud .q').textContent = S.pausa ? 'En pausa' : S.modos.length === 1 ? 'Gana: ' + MODOS[S.modos[0]][0].toLowerCase() : `Ronda ${S.ronda}`;
   const hb = (host() ? `<button class="rd" data-a="pausa" aria-label="${S.pausa ? 'Seguir' : 'Pausar'}">${S.pausa ? IC.pla : IC.pau}</button>` : '') + btnMic() + btnVoz(); if ($('#hb').dataset.h !== hb) { $('#hb').innerHTML = hb; $('#hb').dataset.h = hb; }
@@ -243,15 +270,15 @@ function juego() {
     if (nue) { Snd.carta(); setTimeout(() => Snd.di(String(u + 1).padStart(2, '0'), S.cfg.vel === 'rapida'), 160); const b = $('.tie i'); b.getAnimations().forEach(a => a.cancel()); b.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: S.dur || 5400, fill: 'forwards' }); } }
   const riv = S.jug.filter(p => p.id !== me.id && p.t && !p.e).map(p => { const f = faltan(i => S.sal.includes(p.t[i]), S.modos), r = Net.peers[p.id]; return `<div class="${f <= 1 ? 'una' : ''}"><span class="av" ${av(p.av)}></span>${esc(p.n)}${r?.m ? IC.mic : ''}${f <= 1 ? '<em>a una</em>' : ''}</div>`; }).join(''); const re = $('.riv'); if (re.dataset.h !== riv) { re.innerHTML = riv; re.dataset.h = riv; }
   $$('#jue .cas').forEach((b, i) => { const m = marcas.has(i), f = $('.fi', b); if (m && !f) b.insertAdjacentHTML('beforeend', `<img class="fi" alt="" src="${FICHAS[op.ficha][1]}" style="--r:${(i * 67) % 90 - 45}deg">`); if (!m && f) f.remove(); b.classList.toggle('pis', S.cfg.ayuda && !m && enc(i) && y.t[i] !== u); b.setAttribute('aria-pressed', m); });
-  if (S.fase === 'fin') final(); else { finE.hidden = true; finE.dataset.k = ''; }
+  avisoSon(); if (S.fase === 'fin') final(); else { finE.hidden = true; finE.dataset.k = ''; }
 }
 function falsa(id) { const p = J(id); if (!p) return; Snd.no(); Snd.di('falsa'); toast(id === me.id ? 'Todavía no completas la jugada' : `Falsa alarma de ${p.n}`); }
 function final() {
   const k = S.ronda + '/' + S.gan.map(g => g.id).join() + S.modos.length, ho = host(), nuevo = finE.dataset.k !== k || finE.hidden, g = S.gan[0], p = g && J(g.id), mio = S.gan.some(x => x.id === me.id), faltan = S.jug.filter(q => enLinea(q.id) && !(q.l && q.t));
-  const h = `${nuevo && g ? R(34, i => `<i class="cf" style="left:${i * 3}%;--x:${(i * 53) % 90 - 45}px;background:${PPC[i % 7]};animation-duration:${3 + (i * 7) % 5 * .5}s;animation-delay:${-(i * 13) % 30 / 10}s"></i>`) : $$('.cf', finE).map(e => e.outerHTML).join('')}<div class="pz"><div class="tit">${g ? '¡Buenas!' : 'Se acabó'}</div><p class="quien">${!g ? 'Se terminó la baraja y nadie gritó' : S.gan.length > 1 ? `Empate de ${S.gan.map(x => x.id === me.id ? 'ti' : esc(J(x.id)?.n)).join(' y ')}` : `${mio ? 'Ganaste' : `Ganó ${esc(p?.n)}`} con ${MODOS[g.k][0].toLowerCase()}`}</p>
+  const h = `${nuevo && g ? R(34, i => `<i class="cf" style="left:${i * 3}%;--x:${(i * 53) % 90 - 45}px;background:${PPC[i % 7]};animation-duration:${3 + (i * 7) % 5 * .5}s;animation-delay:${-(i * 13) % 30 / 10}s"></i>`) : $$('.cf', finE).map(e => e.outerHTML).join('')}<div class="pz"><div class="tit">${g ? '¡Buenas!' : 'Se acabó'}</div><p class="quien">${!g ? 'Se terminó la baraja y nadie gritó' : S.gan.length > 1 ? `Empate de ${S.gan.map(x => x.id === me.id ? 'ti' : esc(J(x.id)?.n)).join(' y ')}` : `${mio ? 'Ganaste' : `Ganó ${esc(p?.n)}`} con ${CON[g.k]}`}</p>
   ${p ? `<div class="tab" style="--m:${MARCOS[(g.m | 0) % 6]}">${g.t.map((c, i) => `<span class="cas ${g.c.includes(i) ? 'gana' : ''}">${carta(c)}${g.c.includes(i) ? `<img class="fi" alt="" src="${FICHAS[op.ficha][1]}" style="--r:${(i * 67) % 90 - 45}deg">` : ''}</span>`).join('')}</div>` : ''}
   <div class="mar">${[...S.jug].sort((a, b) => b.pts - a.pts).slice(0, 6).map(q => `<div><span class="av" ${av(q.av)}></span>${nom(q)}<b>${q.pts}</b></div>`).join('')}</div>
-  <div class="lis">${ho ? `<button class="b" data-a="empieza" ${faltan.length ? 'disabled' : ''}>${faltan.length ? 'Alguien cambia su tabla' : 'Otra ronda'}</button>${g && g.k !== 'llena' && S.sal.length < 54 ? '<button class="b tu ch" data-a="sigue">Seguir hasta tabla llena</button>' : ''}<div class="dos"><button class="b cr ch" data-a="edita">Mi tabla</button><button class="b cr ch" data-a="mesa">Opciones</button></div>` : `<p class="esp">Esperando a que ${esc(J(S.host)?.n || 'la mesa')} siga</p><button class="b cr ch" data-a="edita">Cambiar mi tabla</button>`}</div></div>`;
+  <div class="lis">${ho ? `<button class="b" data-a="empieza" ${faltan.length || !llave ? 'disabled' : ''}>${!llave ? 'Solo el anfitrión empieza' : faltan.length ? 'Alguien cambia su tabla' : 'Otra ronda'}</button>${llave && g && g.k !== 'llena' && S.sal.length < 54 ? '<button class="b tu ch" data-a="sigue">Seguir hasta tabla llena</button>' : ''}<div class="dos"><button class="b cr ch" data-a="edita">Mi tabla</button><button class="b cr ch" data-a="mesa">Opciones</button></div>` : `<p class="esp">Esperando a que ${esc(J(S.host)?.n || 'la mesa')} siga</p><button class="b cr ch" data-a="edita">Cambiar mi tabla</button>`}</div></div>`;
   if (finE.dataset.h !== h || finE.hidden) { finE.innerHTML = h; finE.dataset.h = h; if (!nuevo) $('.pz', finE).style.animation = 'none'; } finE.hidden = false;
   if (nuevo) { finE.dataset.k = k; if (g) { Snd.gana(); setTimeout(() => Snd.di(S.gan.length > 1 ? 'empate' : 'buenas'), 250); } else Snd.di('fin'); }
 }
@@ -265,10 +292,10 @@ const sinRed = () => EN_MARCO && (toast('Las mesas con amigos se abren desde el 
 async function entra(c) { c = c.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) return toast('El código tiene cuatro letras'); if (!nombre()) return; hojaE.hidden = true; S = null; toast('Buscando la mesa…'); SS('code', c); uniendo = setTimeout(() => { uniendo = null; Net.leave(); SS('code', null); toast(`No encontré la mesa ${c}. Revisa el código`); }, 14000); await Net.join(c); }
 const A = {
   av(b) { me.av = azar(54); LS('av', me.av); b.style.backgroundImage = `url("${art(me.av)}")`; Snd.tic(); },
-  async crear() { if (sinRed() || !nombre()) return; const c = R(4, () => 'BCDFGHJKLMNPRSTVXZ'[azar(18)]); await Net.join(c); S = nueva(false); vista = 'armar'; SS('code', c); empuja(); setTimeout(() => S && !S.solo && !Net.up && toast('Sin conexión. Revisa tu internet'), 9000); },
+  async crear() { if (!llave) return A.clave(); if (sinRed() || !nombre()) return; const c = R(4, () => 'BCDFGHJKLMNPRSTVXZ'[azar(18)]); await Net.join(c); S = nueva(false, await pase(c, 0)); vista = 'armar'; SS('code', c); empuja(); setTimeout(() => S && !S.solo && !Net.up && toast('Sin conexión. Revisa tu internet'), 9000); },
   entrar() { if (sinRed() || !nombre()) return; abre(`<h2>Entrar a una mesa</h2><p>Escribe las cuatro letras del código.</p><input class="in" id="cod" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Código" style="text-transform:uppercase;text-align:center;font:400 42px/1 var(--t);letter-spacing:10px;margin:14px 0;height:74px"><button class="b" data-a="va">Entrar</button>`); $('#cod').focus(); },
   va() { entra($('#cod').value); },
-  solo() { if (!nombre()) return; S = nueva(true); ponBots(); vista = 'armar'; empuja(); },
+  solo() { if (!llave) return A.clave(); if (!nombre()) return; S = nueva(true); ponBots(); vista = 'armar'; empuja(); },
   cual(b) { cual = +b.dataset.i; lev = -1; Snd.tic(); armarV(); },
   pon(b) { const c = +b.dataset.i, t = tb(), i = t.indexOf(c); lev = -1; if (i >= 0) { t[i] = null; Snd.tic(); return armarV(); } const h = t.indexOf(null); if (h < 0) return toast('Tu tabla está llena. Toca una carta de arriba para quitarla'); t[h] = c; Snd.carta(); armarV(); vuela($('.ct', b), $$('#arm .hue .ct').find(e => e.parentNode.dataset.i == h)); },
   hue(b) { const i = +b.dataset.i, t = tb(); if (lev < 0) { if (t[i] === null) return; lev = i; if (!LS('tip')) { toast('Toca otro lugar para moverla o tócala otra vez para quitarla'); LS('tip', 1); } } else if (lev === i) { t[i] = null; lev = -1; } else { [t[i], t[lev]] = [t[lev], t[i]]; lev = -1; } Snd.tic(); armarV(); },
@@ -281,7 +308,10 @@ const A = {
   modo(b) { const k = b.dataset.i, m = S.cfg.modos, n = m.includes(k) ? m.filter(x => x !== k) : [...m, k]; if (!n.length) return toast('Deja al menos una forma de ganar'); manda('cfg', { c: { modos: n } }); },
   vel(b) { manda('cfg', { c: { vel: b.dataset.i } }); }, bots(b) { S.bp = null; manda('cfg', { c: { bots: +b.dataset.i } }); }, ayuda() { manda('cfg', { c: { ayuda: !S.cfg.ayuda } }); },
   gri(b) { op.gri = b.dataset.i; op.voz = true; guardaOp(); Snd.di('01'); sala(); },
-  empieza() { manda('empieza'); }, sigue() { manda('sigue'); }, mesa() { manda('mesa'); }, pausa() { manda('pausa'); if (!hojaE.hidden) hojaE.hidden = true; },
+  async empieza() { if (!llave) return toast('Solo el anfitrión puede empezar'); if (!S) return; const c = S.code, n = S.ronda + 1, pz = S.solo ? null : await pase(c, n); if (S?.code === c && S.ronda === n - 1) manda('empieza', { pz }); }, sigue() { if (llave) manda('sigue'); },
+  clave() { const e = $('#nombre'); if (e) { me.n = e.value.trim().slice(0, 14); LS('n', me.n); } abre(llave ? '<h2>Clave activa</h2><p>Este celular puede abrir mesas, empezar partidas y jugar solo.</p><button class="b cr ch" data-a="sinclave" style="margin-top:14px">Quitar la clave de este celular</button>' : '<h2>Clave de anfitrión</h2><p>Es la misma que usas en Basta. Solo con ella se abren mesas y se empiezan partidas.</p><input class="in cla" id="clave" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Clave de anfitrión"><button class="b" data-a="ponclave">Activar</button>'); $('#clave')?.focus(); },
+  async ponclave(b) { b.disabled = true; b.textContent = 'Revisando…'; if (await ponClave($('#clave').value).catch(() => false)) { hojaE.hidden = true; clave = ''; pinta(); toast('¡Listo! Ya puedes abrir mesas'); } else { b.disabled = false; b.textContent = 'Activar'; toast('Esa clave no es correcta'); } },
+  sinclave() { llave = null; privK = null; LS('llave', null); LS('sinllave', 1); hojaE.hidden = true; clave = ''; pinta(); }, mesa() { manda('mesa'); }, pausa() { manda('pausa'); if (!hojaE.hidden) hojaE.hidden = true; },
   mic() { if (sinRed()) return; Voz.toggle(); }, voz() { op.voz = !op.voz; guardaOp(); if (!op.voz) Snd.calla(); toast(op.voz ? 'El gritón vuelve a cantar' : 'Gritón en silencio'); pinta(); },
   async invita() { const u = location.origin + location.pathname + '?mesa=' + S.code, t = `Vamos a jugar Lotería. Entra a mi mesa con el código ${S.code}`; try { if (navigator.share) return await navigator.share({ title: 'Lotería', text: t, url: u }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(t + ' ' + u); toast('Invitación copiada. Pégala en el chat'); } catch { toast('Diles el código: ' + S.code); } },
   cas(b) { if (S.fase !== 'juego') return; const i = +b.dataset.i, c = yo().t[i]; if (marcas.has(i)) marcas.delete(i), Snd.tic(); else if (S.sal.includes(c)) { marcas.add(i); Snd.ficha(); try { navigator.vibrate?.(12); } catch {} } else { b.classList.remove('mal'); void b.offsetWidth; b.classList.add('mal'); Snd.no(); return; } SS('marcas', { k: marcaK, m: [...marcas] }); juego(); },
@@ -299,8 +329,9 @@ addEventListener('pagehide', () => { if (!S?.solo) Net.send('p', { id: me.id, by
 
 /* ───────── Arranque: retoma la partida si se recargó la página ───────── */
 (async () => {
+  if (!llave && !LS('sinllave')) try { const d = JSON.parse(localStorage.getItem('basta.llave')); if (typeof d === 'string') await pruebaLlave(d); } catch {}
   const g = SS('host'), c = SS('code'), q = (new URLSearchParams(location.search).get('mesa') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  if (g?.S?.jug && Date.now() - g.at < 12e5 && me.n && (g.S.solo || !q || q === c)) { if (!g.S.solo) await Net.join(g.S.code); S = g.S; mazo = g.mazo || []; prox = Date.now() + 2500; vista = yo()?.l ? 'sala' : 'armar'; return empuja(); }
+  if (g?.S?.jug && Date.now() - g.at < 12e5 && me.n && (g.S.solo ? llave : (!q || q === c) && await firmada(g.S))) { if (!g.S.solo) await Net.join(g.S.code); S = g.S; mazo = g.mazo || []; prox = Date.now() + 2500; vista = yo()?.l ? 'sala' : 'armar'; return empuja(); }
   pinta(); if (c && me.n && (!q || q === c)) return entra(c);
-  if (q.length === 4) { if (me.n) entra(q); else { SS('inv', q); toast(`Escribe tu nombre y toca Entrar a la mesa ${q}`); const b = $('[data-a=entrar]'); b.dataset.a = 'inv'; A.inv = () => entra(q); $('.b[data-a=inv]').lastChild.textContent = 'Mesa ' + q; } }
+  if (q.length === 4) { if (me.n) entra(q); else { SS('inv', q); toast(`Escribe tu nombre y toca Entrar a la mesa ${q}`); const b = $('[data-a=entrar]'); b.dataset.a = 'inv'; A.inv = () => entra(q); $('.b[data-a=inv]').lastChild.textContent = 'Entrar a la mesa ' + q; } }
 })();
