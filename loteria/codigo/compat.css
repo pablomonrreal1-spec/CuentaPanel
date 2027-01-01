@@ -9,3 +9,4 @@
 /* sin WebP */
 .sinwebp #ini{background-image:url(plaza.jpg)}.sinwebp .ct::after{background-image:url(cartas/marco.png)}
 @supports(width:1cqw){.ct>*{--q:1cqw}}
+.sinsep .pms>div>*+*{margin-left:10px}

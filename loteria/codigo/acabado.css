@@ -85,3 +85,9 @@ h2,h3{color:#7a0c2c;text-shadow:0 1px 0 #fff,0 2px 3px #7a430f45}
 @media(max-height:800px) and (max-width:819px){.can p{flex:1 0 30px;font-size:14px;line-height:15px;margin-top:0}.can h2{line-height:1}.ult{height:23px;overflow:hidden}.ult .ct{width:17px}.ult .mas{min-height:23px}.can{padding-block:5px}}
 @media(max-width:350px){.can p{font-size:13px}}
 @media(min-height:801px) and (max-width:819px){.can{padding:6px 11px}.can h2{font-size:27px;line-height:1}.can p{flex:1 0 36px;font-size:15px;line-height:17px;margin-top:1px}.ult{height:27px;overflow:hidden}.ult .ct{width:19px}.ult .mas{min-height:27px}}
+/* carta cantada en grande */
+.gran{position:fixed;left:50%;top:46%;width:min(56vw,34vh,260px);margin-left:calc(min(56vw,34vh,260px)/-2);margin-top:calc(min(56vw,34vh,260px)*-.675);z-index:15;pointer-events:none;will-change:transform,opacity}
+.gran .ct{box-shadow:0 0 0 2px #fff0a6,0 0 40px 10px #ffc93ab0,0 22px 34px #1d0528b0}
+.gran.sola{animation:sola 1s ease-out both}@keyframes sola{0%{opacity:0;transform:scale(.3) rotate(12deg)}25%,75%{opacity:1;transform:none}100%{opacity:0;transform:scale(.6)}}
+/* permisos */
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 4px}.pms{display:grid;gap:8px;margin-top:14px}.pms>div{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:15px;background:linear-gradient(#ffffffd0,#fbe9c2a0);box-shadow:0 0 0 1px #d9b36a}.pms p{flex:1;margin:0!important}.pms b{display:block;font:400 27px/1.1 var(--t);letter-spacing:1.500px;color:#7a0c2c;-webkit-user-select:text;user-select:text}.pms small{font-size:15px;color:#6a4b70}.pms .b{width:auto;flex:none}#hoja .lig{margin-top:12px}
