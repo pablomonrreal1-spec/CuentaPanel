@@ -84,3 +84,4 @@ h2,h3{color:#7a0c2c;text-shadow:0 1px 0 #fff,0 2px 3px #7a430f45}
 .can p{white-space:pre-line}
 @media(max-height:800px) and (max-width:819px){.can p{flex:1 0 30px;font-size:14px;line-height:15px;margin-top:0}.can h2{line-height:1}.ult{height:23px;overflow:hidden}.ult .ct{width:17px}.ult .mas{min-height:23px}.can{padding-block:5px}}
 @media(max-width:350px){.can p{font-size:13px}}
+@media(min-height:801px) and (max-width:819px){.can{padding:6px 11px}.can h2{font-size:27px;line-height:1}.can p{flex:1 0 36px;font-size:15px;line-height:17px;margin-top:1px}.ult{height:27px;overflow:hidden}.ult .ct{width:19px}.ult .mas{min-height:27px}}

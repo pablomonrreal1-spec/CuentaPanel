@@ -1,0 +1,11 @@
+/* Safari sin «gap» en filas flexibles */
+.sinsep .b>*+*{margin-left:10px}.sinsep .dos .b>*+*{margin-left:6px}.sinsep .b>svg{margin-right:10px}.sinsep .b>svg:only-child{margin-right:8px}.sinsep .b>svg+*{margin-left:0}
+.sinsep #ini .cen>*+*,.sinsep #sal .cen>*+*{margin-top:14px}.sinsep .lat>*+*{margin-top:9px}
+.sinsep .yo>*+*,.sinsep #arm header>*+*,.sinsep .gen>div>*+*{margin-left:10px}.sinsep .pes>*+*{margin-left:6px}.sinsep .mesa>*+*,.sinsep .cod>*+*{margin-left:12px}
+.sinsep .fl{margin:-4px}.sinsep .fl>*{margin:4px}.sinsep .cp>.mi{margin-right:7px}.sinsep .lig>svg{margin-right:8px}
+.sinsep .hud>*+*{margin-left:9px}.sinsep .hud .q{margin:0 auto}.sinsep #hb>*+*{margin-left:9px}.sinsep .lla>*+*{margin-left:13px}.sinsep .ult>*+*{margin-left:5px}.sinsep .ult>.mas{margin-left:auto}
+.sinsep .riv>*+*{margin-left:7px}.sinsep .riv>div>*+*,.sinsep .riv>div>.av{margin-right:5px}.sinsep .mar div>*+*{margin-left:0}.sinsep .mar .av{margin-right:9px}.sinsep .mar b{margin-left:auto}
+@media(max-width:819px){.sinsep #jue>*+*{margin-top:8px}}
+/* sin WebP */
+.sinwebp #ini{background-image:url(plaza.jpg)}.sinwebp .ct::after{background-image:url(cartas/marco.png)}
+@supports(width:1cqw){.ct>*{--q:1cqw}}
