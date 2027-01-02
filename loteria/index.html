@@ -233,6 +233,9 @@ h2,h3{color:#7a0c2c;text-shadow:0 1px 0 #fff,0 2px 3px #7a430f45}
 .per{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px}.per button{display:block;text-align:center;font-weight:600;font-size:15px;line-height:1.150;padding:6px 2px;border-radius:14px}.per .av{width:62px;height:62px;margin:0 auto 5px}.per .on{background:linear-gradient(#ffe88a,#fbb91b);box-shadow:0 0 0 2px #8a520a}.per button:active{transform:scale(.94)}
 .edi{position:relative}.edi::after{content:"";position:absolute;right:-5px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 18l1-4 8-8 3 3-8 8z' fill='%23fff'/%3E%3C/svg%3E") center/16px no-repeat,linear-gradient(#f0475c,#a1102f);border:2px solid #ffe07a;box-shadow:0 1px 3px #2b0f3380}
 #hoja .cie{position:-webkit-sticky;position:sticky;float:right;right:auto;top:10px;z-index:3}
+/* empate: las tablas de todos los ganadores */
+.emp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-bottom:14px}.emp p{text-align:center;font-weight:600;font-size:19px;line-height:1.100;margin-bottom:7px!important}.emp small{display:block;font-size:14px;font-weight:500;color:#6a4b70}#fin .emp .tab{width:100%;min-width:0;max-width:190px;margin:0 auto;padding:6px;gap:2px;border-width:4px}.emp>div:last-child:nth-child(odd){grid-column:1/3}#fin .emp>div:last-child:nth-child(odd) .tab{width:50%}
+#canto.otro{top:calc(50px + env(safe-area-inset-top))}#canto.otro div{padding:9px 20px 11px;max-width:92vw;box-shadow:0 0 0 1.500px #4d2408,0 12px 24px #1d0528a0}#canto.otro b{font-size:42px}#canto.otro span{font-size:18px;margin-top:3px}
 /* Safari sin «gap» en filas flexibles */
 .sinsep .b>*+*{margin-left:10px}.sinsep .dos .b>*+*{margin-left:6px}.sinsep .b>svg{margin-right:10px}.sinsep .b>svg:only-child{margin-right:8px}.sinsep .b>svg+*{margin-left:0}
 .sinsep #ini .cen>*+*,.sinsep #sal .cen>*+*{margin-top:14px}.sinsep .lat>*+*{margin-top:9px}
@@ -248,6 +251,42 @@ h2,h3{color:#7a0c2c;text-shadow:0 1px 0 #fff,0 2px 3px #7a430f45}
 </style></head><body>
 <div id="app"></div><div id="fin" hidden></div><div id="hoja" hidden></div><div id="canto" role="status" hidden></div><div id="toast" role="status"></div>
 <script>"use strict";
+var __knownSymbol12 = (name2, symbol) => (symbol = Symbol[name2]) ? symbol : /* @__PURE__ */ Symbol.for("Symbol." + name2);
+var __typeError12 = (msg) => {
+  throw TypeError(msg);
+};
+var __await12 = function(promise, isYieldStar) {
+  this[0] = promise;
+  this[1] = isYieldStar;
+};
+var __yieldStar12 = (value) => {
+  var obj = value[__knownSymbol12("asyncIterator")], isAwait = false, method, it = {};
+  if (obj == null) {
+    obj = value[__knownSymbol12("iterator")]();
+    method = (k) => it[k] = (x) => obj[k](x);
+  } else {
+    obj = obj.call(value);
+    method = (k) => it[k] = (v) => {
+      if (isAwait) {
+        isAwait = false;
+        if (k === "throw") throw v;
+        return v;
+      }
+      isAwait = true;
+      return {
+        done: false,
+        value: new __await12(new Promise((resolve) => {
+          var x = obj[k](v);
+          if (!(x instanceof Object)) __typeError12("Object expected");
+          resolve(x);
+        }), 1)
+      };
+    };
+  }
+  return it[__knownSymbol12("iterator")] = () => it, method("next"), "throw" in obj ? method("throw") : it.throw = (x) => {
+    throw x;
+  }, "return" in obj && method("return"), it;
+};
 var __knownSymbol11 = (name2, symbol) => (symbol = Symbol[name2]) ? symbol : /* @__PURE__ */ Symbol.for("Symbol." + name2);
 var __typeError11 = (msg) => {
   throw TypeError(msg);
@@ -3925,7 +3964,7 @@ var mqtt = (() => {
     }
     function dv(t) {
       return __asyncGenerator(this, null, function* () {
-        Bs || (Bs = gn()), yield* __yieldStar11(__yieldStar10(__yieldStar9(__yieldStar8(__yieldStar7(__yieldStar6(__yieldStar5(__yieldStar4(__yieldStar3(__yieldStar2(__yieldStar(Bs.prototype[Jw].call(t))))))))))));
+        Bs || (Bs = gn()), yield* __yieldStar12(__yieldStar11(__yieldStar10(__yieldStar9(__yieldStar8(__yieldStar7(__yieldStar6(__yieldStar5(__yieldStar4(__yieldStar3(__yieldStar2(__yieldStar(Bs.prototype[Jw].call(t)))))))))))));
       });
     }
     async function Li(t, e, r, { end: n }) {
@@ -4449,7 +4488,7 @@ var mqtt = (() => {
           try {
             for (var iter = __forAwait(r), more, temp, error; more = !(temp = yield new __await(iter.next())).done; more = false) {
               let i = temp.value;
-              yield* __yieldStar11(__yieldStar10(__yieldStar9(__yieldStar8(__yieldStar7(__yieldStar6(__yieldStar5(__yieldStar4(__yieldStar3(__yieldStar2(__yieldStar(i)))))))))));
+              yield* __yieldStar12(__yieldStar11(__yieldStar10(__yieldStar9(__yieldStar8(__yieldStar7(__yieldStar6(__yieldStar5(__yieldStar4(__yieldStar3(__yieldStar2(__yieldStar(i))))))))))));
             }
           } catch (temp2) {
             error = [temp2];
@@ -11502,28 +11541,64 @@ safe-buffer/index.js:
   const falsas = {};
   function anuncia(p) {
     var _a2, _b;
-    const k = S.ronda + "/" + S.modos.length;
-    if (cantado === k) return;
-    cantado = k;
-    const e = $("#canto");
-    e.innerHTML = `<div><b>¡Buenas!</b><span>${p.id === me.id ? "Revisando tu tabla" : esc(p.n)}</span></div>`;
+    const k = S.ronda + "/" + S.modos.length, e = $("#canto"), nue = cantado !== k;
+    if (nue) {
+      cantado = k;
+      anuncia.l = [];
+    }
+    if (anuncia.l.includes(p.id)) return;
+    anuncia.l.push(p.id);
+    const yoG = anuncia.l.includes(me.id), otros = anuncia.l.filter((i) => i !== me.id).map((i) => {
+      var _a3;
+      return esc(((_a3 = J(i)) == null ? void 0 : _a3.n) || "");
+    });
+    e.className = yoG ? "" : "otro";
+    e.innerHTML = `<div><b>¡Buenas!</b><span>${yoG ? otros.length ? `También gritó ${otros.join(" y ")}` : "Revisando tu tabla" : `${otros.join(" y ")}. Si también la tienes, grita`}</span></div>`;
     e.hidden = false;
-    $$(".gran").forEach((x) => x.remove());
-    const a = $("#act>div");
-    if (a) a.style.opacity = "";
-    Snd.calla();
-    Snd.mar(784, 0, 0.25);
-    Snd.mar(1047, 0.1, 0.25);
-    Snd.di("buenas");
-    (_b = (_a2 = $(".tie i")) == null ? void 0 : _a2.getAnimations) == null ? void 0 : _b.call(_a2).forEach((x) => x.pause());
     clearTimeout(anuncia.t);
     anuncia.t = setTimeout(() => {
       e.hidden = true;
     }, 9e3);
+    Snd.mar(784, 0, 0.25);
+    Snd.mar(1047, 0.1, 0.25);
+    if (!nue) return;
+    $$(".gran").forEach((x) => x.remove());
+    const a = $("#act>div");
+    if (a) a.style.opacity = "";
+    Snd.calla();
+    Snd.di("buenas");
+    (_b = (_a2 = $(".tie i")) == null ? void 0 : _a2.getAnimations) == null ? void 0 : _b.call(_a2).forEach((x) => x.pause());
+  }
+  const completa = (p) => vale(p == null ? void 0 : p.t) && !p.e && gana((i) => S.sal.includes(p.t[i]), S.modos);
+  const pendientes = () => S.jug.filter((p) => !/^bot/.test(p.id) && enLinea(p.id) && !pend.some((g) => g.id === p.id) && completa(p)).length;
+  let pendT = 0, pendR = "", finAt = 0;
+  function cierraGrito() {
+    clearTimeout(pendT);
+    const g = pend;
+    pend = null;
+    if (!g || !S || S.fase !== "juego" || pendR !== S.code + S.ronda + "/" + S.modos.length) return;
+    S.gan = g;
+    g.forEach((x) => {
+      const q = J(x.id);
+      if (q) q.pts++;
+    });
+    S.bp = S.jug.filter((q) => /^bot/.test(q.id)).map((q) => q.pts);
+    S.fase = "fin";
+    finAt = Date.now();
+    empuja();
   }
   function grito(p) {
+    const w = completa(p), fila = () => ({ id: p.id, t: [...p.t], m: p.m || 0, ...w });
+    if (S.fase === "fin") {
+      if (w && S.gan.length && Date.now() - finAt < 2e3 && !S.gan.some((g) => g.id === p.id)) {
+        S.gan.push(fila());
+        p.pts++;
+        S.bp = S.jug.filter((q) => /^bot/.test(q.id)).map((q) => q.pts);
+        empuja();
+      }
+      return;
+    }
     if (S.fase !== "juego" || p.e) return;
-    const w = gana((i) => S.sal.includes(p.t[i]), S.modos);
     if (!w) {
       if (Date.now() - (falsas[p.id] || 0) < 4500) return;
       falsas[p.id] = Date.now();
@@ -11531,28 +11606,20 @@ safe-buffer/index.js:
       if (!S.solo) Net.send("f", { id: p.id });
       return;
     }
+    if (pend == null ? void 0 : pend.some((g) => g.id === p.id)) return;
     if (!S.solo) Net.send("b", { id: p.id });
     anuncia(p);
     if (!pend) {
       pend = [];
-      const r = S.ronda;
-      setTimeout(() => {
-        if (!S || S.fase !== "juego" || S.ronda !== r) {
-          pend = null;
-          return;
-        }
-        S.gan = pend;
-        pend = null;
-        S.gan.forEach((g) => {
-          const q = J(g.id);
-          if (q) q.pts++;
-        });
-        S.bp = S.jug.filter((q) => /^bot/.test(q.id)).map((q) => q.pts);
-        S.fase = "fin";
-        empuja();
-      }, S.solo ? 450 : 550);
+      pendR = S.code + S.ronda + "/" + S.modos.length;
+      clearTimeout(pendT);
+      pendT = setTimeout(cierraGrito, 3500);
     }
-    if (!pend.some((g) => g.id === p.id)) pend.push({ id: p.id, t: [...p.t], m: p.m || 0, ...w });
+    pend.push(fila());
+    if (!pendientes()) {
+      clearTimeout(pendT);
+      pendT = setTimeout(cierraGrito, 400);
+    }
   }
   function saca() {
     if (!mazo.length) {
@@ -12134,8 +12201,10 @@ safe-buffer/index.js:
       clearInterval(gritando);
       gritando = 0;
     }
-    $("#canto").hidden = true;
-    cantado = "";
+    if (!anuncia.l || anuncia.l.every((i) => i === id)) {
+      $("#canto").hidden = true;
+      cantado = "";
+    }
     Snd.no();
     Snd.di("falsa");
     toast(id === me.id ? "Todavía no completas la jugada" : `Falsa alarma de ${p.n}`);
@@ -12145,12 +12214,15 @@ safe-buffer/index.js:
     clearInterval(gritando);
     gritando = 0;
     $("#canto").hidden = true;
-    const k = S.ronda + "/" + S.gan.map((g2) => g2.id).join() + S.modos.length, ho = host(), nuevo = finE.dataset.k !== k || finE.hidden, g = S.gan[0], p = g && J(g.id), mio = S.gan.some((x) => x.id === me.id), faltan2 = S.jug.filter((q) => enLinea(q.id) && !(q.l && q.t));
-    const h = `${nuevo && g ? R(34, (i) => `<i class="cf" style="left:${i * 3}%;--x:${i * 53 % 90 - 45}px;background:${PPC[i % 7]};animation-duration:${3 + i * 7 % 5 * 0.5}s;animation-delay:${-(i * 13) % 30 / 10}s"></i>`) : $$(".cf", finE).map((e) => e.outerHTML).join("")}<div class="pz"><div class="tit">${g ? "¡Buenas!" : "Se acabó"}</div><p class="quien">${!g ? "Se terminó la baraja y nadie gritó" : S.gan.length > 1 ? `Empate de ${S.gan.map((x) => {
+    const emp = S.gan.length > 1, k = S.ronda + "/" + S.gan.map((g2) => g2.id).join() + S.modos.length, ho = host(), nuevo = finE.dataset.k !== k || finE.hidden, g = S.gan[0], p = g && J(g.id), mio = S.gan.some((x) => x.id === me.id), faltan2 = S.jug.filter((q) => enLinea(q.id) && !(q.l && q.t));
+    const h = `${nuevo && g ? R(34, (i) => `<i class="cf" style="left:${i * 3}%;--x:${i * 53 % 90 - 45}px;background:${PPC[i % 7]};animation-duration:${3 + i * 7 % 5 * 0.5}s;animation-delay:${-(i * 13) % 30 / 10}s"></i>`) : $$(".cf", finE).map((e) => e.outerHTML).join("")}<div class="pz"><div class="tit">${emp ? "¡Empate!" : g ? "¡Buenas!" : "Se acabó"}</div><p class="quien">${!g ? "Se terminó la baraja y nadie gritó" : S.gan.length > 1 ? ((l) => mio ? `Empataste con ${l}` : `Empataron ${l}`)(S.gan.filter((x) => x.id !== me.id).map((x) => {
       var _a3;
-      return x.id === me.id ? "ti" : esc((_a3 = J(x.id)) == null ? void 0 : _a3.n);
-    }).join(" y ")}` : `${mio ? "Ganaste" : `Ganó ${esc(p == null ? void 0 : p.n)}`} con ${CON[g.k]}`}</p>
-  ${p ? `<div class="tab" style="--m:${MARCOS[(g.m | 0) % 6]}">${g.t.map((c, i) => `<span class="cas ${g.c.includes(i) ? "gana" : ""}">${carta(c)}${g.c.includes(i) ? `<img class="fi" alt="" src="${FICHAS[op.ficha][1]}" style="--r:${i * 67 % 90 - 45}deg">` : ""}</span>`).join("")}</div>` : ""}
+      return esc(((_a3 = J(x.id)) == null ? void 0 : _a3.n) || "");
+    }).join(", ").replace(/, ([^,]*)$/, " y $1")) : `${mio ? "Ganaste" : `Ganó ${esc(p == null ? void 0 : p.n)}`} con ${CON[g.k]}`}</p>
+  ${g ? `<div class="${emp ? "emp" : ""}">${S.gan.map((g2) => {
+      var _a3;
+      return `<div>${emp ? `<p>${g2.id === me.id ? "Tú" : esc(((_a3 = J(g2.id)) == null ? void 0 : _a3.n) || "")}<small>${CON[g2.k]}</small></p>` : ""}<div class="tab" style="--m:${MARCOS[(g2.m | 0) % 6]}">${g2.t.map((c, i) => `<span class="cas ${g2.c.includes(i) ? "gana" : ""}">${carta(c)}${g2.c.includes(i) ? `<img class="fi" alt="" src="${FICHAS[op.ficha][1]}" style="--r:${i * 67 % 90 - 45}deg">` : ""}</span>`).join("")}</div></div>`;
+    }).join("")}</div>` : ""}
   <div class="mar">${[...S.jug].sort((a, b) => b.pts - a.pts).slice(0, 6).map((q) => `<div><span class="av" ${av(q.av)}></span>${nom(q)}<b>${q.pts}</b></div>`).join("")}</div>
   <div class="lis">${ho ? `<button class="b" data-a="empieza" ${faltan2.length || !puede() ? "disabled" : ""}>${!puede() ? "Solo el anfitrión empieza" : faltan2.length ? "Alguien cambia su tabla" : "Otra ronda"}</button>${puede() && g && g.k !== "llena" && S.sal.length < 54 ? '<button class="b tu ch" data-a="sigue">Seguir hasta tabla llena</button>' : ""}<div class="dos"><button class="b cr ch" data-a="edita">Mi tabla</button><button class="b cr ch" data-a="mesa">Opciones</button></div>` : `<p class="esp">Esperando a que ${esc(((_a2 = J(S.host)) == null ? void 0 : _a2.n) || "la mesa")} siga</p><button class="b cr ch" data-a="edita">Cambiar mi tabla</button>`}</div></div>`;
     if (finE.dataset.h !== h || finE.hidden) {
@@ -12171,7 +12243,7 @@ safe-buffer/index.js:
     hojaE.innerHTML = `<div class="pz"><button class="rd cie" data-a="cierra" aria-label="Cerrar">${IC.x}</button>${h}</div>`;
     hojaE.hidden = false;
   };
-  const reglas = () => abre(`<h2>Cómo se juega</h2><p>Escoge las 16 cartas de tu tabla. La baraja se revuelve sola y el gritón va cantando una por una.</p><p>Cuando salga una carta que tengas, tócala para ponerle tu ficha. Si se te pasó, todavía la puedes marcar.</p><p>Al completar una jugada, toca <b>¡Buenas!</b> antes que los demás. Si dos gritan casi al mismo tiempo, es empate.</p><div class="jug6">${Object.keys(MODOS).map((k) => `<div>${mini(k)}<br>${MODOS[k][0]}</div>`).join("")}</div>`);
+  const reglas = () => abre(`<h2>Cómo se juega</h2><p>Escoge las 16 cartas de tu tabla. La baraja se revuelve sola y el gritón va cantando una por una.</p><p>Cuando salga una carta que tengas, tócala para ponerle tu ficha. Si se te pasó, todavía la puedes marcar.</p><p>Al completar una jugada, toca <b>¡Buenas!</b> antes que los demás. Si otro jugador también la tiene completa y grita enseguida, es empate y los dos ganan punto.</p><div class="jug6">${Object.keys(MODOS).map((k) => `<div>${mini(k)}<br>${MODOS[k][0]}</div>`).join("")}</div>`);
   let finVisto = 0, avisoFin = 0;
   setInterval(() => {
     var _a2, _b;

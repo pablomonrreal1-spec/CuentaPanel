@@ -152,15 +152,30 @@ const listos = () => S.jug.filter(p => enLinea(p.id)).every(p => p.l && vale(p.t
 /* El grito se anuncia al momento en todos los celulares; quien lleva la mesa solo espera un instante por si hubo empate */
 let gritando = 0, cantado = ''; const falsas = {};
 function anuncia(p) {
-  const k = S.ronda + '/' + S.modos.length; if (cantado === k) return; cantado = k; const e = $('#canto'); e.innerHTML = `<div><b>¡Buenas!</b><span>${p.id === me.id ? 'Revisando tu tabla' : esc(p.n)}</span></div>`; e.hidden = false; $$('.gran').forEach(x => x.remove()); const a = $('#act>div'); if (a) a.style.opacity = '';
-  Snd.calla(); Snd.mar(784, 0, .25); Snd.mar(1047, .1, .25); Snd.di('buenas'); $('.tie i')?.getAnimations?.().forEach(x => x.pause()); clearTimeout(anuncia.t); anuncia.t = setTimeout(() => { e.hidden = true; }, 9000);
+  const k = S.ronda + '/' + S.modos.length, e = $('#canto'), nue = cantado !== k; if (nue) { cantado = k; anuncia.l = []; } if (anuncia.l.includes(p.id)) return; anuncia.l.push(p.id);
+  const yoG = anuncia.l.includes(me.id), otros = anuncia.l.filter(i => i !== me.id).map(i => esc(J(i)?.n || ''));
+  e.className = yoG ? '' : 'otro'; e.innerHTML = `<div><b>¡Buenas!</b><span>${yoG ? (otros.length ? `También gritó ${otros.join(' y ')}` : 'Revisando tu tabla') : `${otros.join(' y ')}. Si también la tienes, grita`}</span></div>`; e.hidden = false; clearTimeout(anuncia.t); anuncia.t = setTimeout(() => { e.hidden = true; }, 9000);
+  Snd.mar(784, 0, .25); Snd.mar(1047, .1, .25); if (!nue) return;
+  $$('.gran').forEach(x => x.remove()); const a = $('#act>div'); if (a) a.style.opacity = ''; Snd.calla(); Snd.di('buenas'); $('.tie i')?.getAnimations?.().forEach(x => x.pause());
+}
+/* Empate: completar con la misma carta vale igual para todos. Tras el primer grito se espera hasta 3.5 segundos a quien también la tenga completa; si nadie más la tiene, el resultado sale de inmediato */
+const completa = p => vale(p?.t) && !p.e && gana(i => S.sal.includes(p.t[i]), S.modos);
+const pendientes = () => S.jug.filter(p => !/^bot/.test(p.id) && enLinea(p.id) && !pend.some(g => g.id === p.id) && completa(p)).length;
+let pendT = 0, pendR = '', finAt = 0;
+function cierraGrito() {
+  clearTimeout(pendT); const g = pend; pend = null; if (!g || !S || S.fase !== 'juego' || pendR !== S.code + S.ronda + '/' + S.modos.length) return;
+  S.gan = g; g.forEach(x => { const q = J(x.id); if (q) q.pts++; }); S.bp = S.jug.filter(q => /^bot/.test(q.id)).map(q => q.pts); S.fase = 'fin'; finAt = Date.now(); empuja();
 }
 function grito(p) {
-  if (S.fase !== 'juego' || p.e) return; const w = gana(i => S.sal.includes(p.t[i]), S.modos);
+  const w = completa(p), fila = () => ({ id: p.id, t: [...p.t], m: p.m || 0, ...w });
+  /* un grito que venía en camino cuando salió el resultado también cuenta */
+  if (S.fase === 'fin') { if (w && S.gan.length && Date.now() - finAt < 2000 && !S.gan.some(g => g.id === p.id)) { S.gan.push(fila()); p.pts++; S.bp = S.jug.filter(q => /^bot/.test(q.id)).map(q => q.pts); empuja(); } return; }
+  if (S.fase !== 'juego' || p.e) return;
   if (!w) { if (Date.now() - (falsas[p.id] || 0) < 4500) return; falsas[p.id] = Date.now(); falsa(p.id); if (!S.solo) Net.send('f', { id: p.id }); return; }
+  if (pend?.some(g => g.id === p.id)) return;
   if (!S.solo) Net.send('b', { id: p.id }); anuncia(p);
-  if (!pend) { pend = []; const r = S.ronda; setTimeout(() => { if (!S || S.fase !== 'juego' || S.ronda !== r) { pend = null; return; } S.gan = pend; pend = null; S.gan.forEach(g => { const q = J(g.id); if (q) q.pts++; }); S.bp = S.jug.filter(q => /^bot/.test(q.id)).map(q => q.pts); S.fase = 'fin'; empuja(); }, S.solo ? 450 : 550); }
-  if (!pend.some(g => g.id === p.id)) pend.push({ id: p.id, t: [...p.t], m: p.m || 0, ...w });
+  if (!pend) { pend = []; pendR = S.code + S.ronda + '/' + S.modos.length; clearTimeout(pendT); pendT = setTimeout(cierraGrito, 3500); }
+  pend.push(fila()); if (!pendientes()) { clearTimeout(pendT); pendT = setTimeout(cierraGrito, 400); }
 }
 function saca() {
   if (!mazo.length) { S.fase = 'fin'; S.gan = []; return empuja(); }
@@ -318,19 +333,19 @@ async function muestra(c, fin) {
   const k = calma ? [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }] : [{ opacity: 0, transform: 'translate(0,60px) rotate(14deg) scale(.15,1.2)' }, { opacity: 1, transform: 'translate(0,0) rotate(-3deg) scale(1.08)', offset: .24, easing: 'ease-out' }, { opacity: 1, transform: 'translate(0,0) rotate(-1.5deg) scale(1)', offset: .34 }, { opacity: 1, transform: 'translate(0,0) rotate(-1deg) scale(1)', offset: .66, easing: 'cubic-bezier(.5,0,.3,1)' }, { opacity: 1, transform: `translate(${x}px,${y}px) rotate(0deg) scale(${e})` }];
   g.animate(k, { duration: 1250, fill: 'both' }).onfinish = ya;
 }
-function falsa(id) { const p = J(id); if (!p) return; if (id === me.id) { clearInterval(gritando); gritando = 0; } $('#canto').hidden = true; cantado = ''; Snd.no(); Snd.di('falsa'); toast(id === me.id ? 'Todavía no completas la jugada' : `Falsa alarma de ${p.n}`); }
+function falsa(id) { const p = J(id); if (!p) return; if (id === me.id) { clearInterval(gritando); gritando = 0; } if (!anuncia.l || anuncia.l.every(i => i === id)) { $('#canto').hidden = true; cantado = ''; } Snd.no(); Snd.di('falsa'); toast(id === me.id ? 'Todavía no completas la jugada' : `Falsa alarma de ${p.n}`); }
 function final() {
   clearInterval(gritando); gritando = 0; $('#canto').hidden = true;
-  const k = S.ronda + '/' + S.gan.map(g => g.id).join() + S.modos.length, ho = host(), nuevo = finE.dataset.k !== k || finE.hidden, g = S.gan[0], p = g && J(g.id), mio = S.gan.some(x => x.id === me.id), faltan = S.jug.filter(q => enLinea(q.id) && !(q.l && q.t));
-  const h = `${nuevo && g ? R(34, i => `<i class="cf" style="left:${i * 3}%;--x:${(i * 53) % 90 - 45}px;background:${PPC[i % 7]};animation-duration:${3 + (i * 7) % 5 * .5}s;animation-delay:${-(i * 13) % 30 / 10}s"></i>`) : $$('.cf', finE).map(e => e.outerHTML).join('')}<div class="pz"><div class="tit">${g ? '¡Buenas!' : 'Se acabó'}</div><p class="quien">${!g ? 'Se terminó la baraja y nadie gritó' : S.gan.length > 1 ? `Empate de ${S.gan.map(x => x.id === me.id ? 'ti' : esc(J(x.id)?.n)).join(' y ')}` : `${mio ? 'Ganaste' : `Ganó ${esc(p?.n)}`} con ${CON[g.k]}`}</p>
-  ${p ? `<div class="tab" style="--m:${MARCOS[(g.m | 0) % 6]}">${g.t.map((c, i) => `<span class="cas ${g.c.includes(i) ? 'gana' : ''}">${carta(c)}${g.c.includes(i) ? `<img class="fi" alt="" src="${FICHAS[op.ficha][1]}" style="--r:${(i * 67) % 90 - 45}deg">` : ''}</span>`).join('')}</div>` : ''}
+  const emp = S.gan.length > 1, k = S.ronda + '/' + S.gan.map(g => g.id).join() + S.modos.length, ho = host(), nuevo = finE.dataset.k !== k || finE.hidden, g = S.gan[0], p = g && J(g.id), mio = S.gan.some(x => x.id === me.id), faltan = S.jug.filter(q => enLinea(q.id) && !(q.l && q.t));
+  const h = `${nuevo && g ? R(34, i => `<i class="cf" style="left:${i * 3}%;--x:${(i * 53) % 90 - 45}px;background:${PPC[i % 7]};animation-duration:${3 + (i * 7) % 5 * .5}s;animation-delay:${-(i * 13) % 30 / 10}s"></i>`) : $$('.cf', finE).map(e => e.outerHTML).join('')}<div class="pz"><div class="tit">${emp ? '¡Empate!' : g ? '¡Buenas!' : 'Se acabó'}</div><p class="quien">${!g ? 'Se terminó la baraja y nadie gritó' : S.gan.length > 1 ? (l => mio ? `Empataste con ${l}` : `Empataron ${l}`)(S.gan.filter(x => x.id !== me.id).map(x => esc(J(x.id)?.n || '')).join(', ').replace(/, ([^,]*)$/, ' y $1')) : `${mio ? 'Ganaste' : `Ganó ${esc(p?.n)}`} con ${CON[g.k]}`}</p>
+  ${g ? `<div class="${emp ? 'emp' : ''}">${S.gan.map(g => `<div>${emp ? `<p>${g.id === me.id ? 'Tú' : esc(J(g.id)?.n || '')}<small>${CON[g.k]}</small></p>` : ''}<div class="tab" style="--m:${MARCOS[(g.m | 0) % 6]}">${g.t.map((c, i) => `<span class="cas ${g.c.includes(i) ? 'gana' : ''}">${carta(c)}${g.c.includes(i) ? `<img class="fi" alt="" src="${FICHAS[op.ficha][1]}" style="--r:${(i * 67) % 90 - 45}deg">` : ''}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
   <div class="mar">${[...S.jug].sort((a, b) => b.pts - a.pts).slice(0, 6).map(q => `<div><span class="av" ${av(q.av)}></span>${nom(q)}<b>${q.pts}</b></div>`).join('')}</div>
   <div class="lis">${ho ? `<button class="b" data-a="empieza" ${faltan.length || !puede() ? 'disabled' : ''}>${!puede() ? 'Solo el anfitrión empieza' : faltan.length ? 'Alguien cambia su tabla' : 'Otra ronda'}</button>${puede() && g && g.k !== 'llena' && S.sal.length < 54 ? '<button class="b tu ch" data-a="sigue">Seguir hasta tabla llena</button>' : ''}<div class="dos"><button class="b cr ch" data-a="edita">Mi tabla</button><button class="b cr ch" data-a="mesa">Opciones</button></div>` : `<p class="esp">Esperando a que ${esc(J(S.host)?.n || 'la mesa')} siga</p><button class="b cr ch" data-a="edita">Cambiar mi tabla</button>`}</div></div>`;
   if (finE.dataset.h !== h || finE.hidden) { finE.innerHTML = h; finE.dataset.h = h; if (!nuevo) $('.pz', finE).style.animation = 'none'; } finE.hidden = false;
   if (nuevo) { finE.dataset.k = k; if (g) { Snd.gana(); if (S.gan.length > 1 || cantado !== S.ronda + '/' + S.modos.length) setTimeout(() => Snd.di(S.gan.length > 1 ? 'empate' : 'buenas'), 250); } else Snd.di('fin'); }
 }
 const abre = h => { hojaE.innerHTML = `<div class="pz"><button class="rd cie" data-a="cierra" aria-label="Cerrar">${IC.x}</button>${h}</div>`; hojaE.hidden = false; };
-const reglas = () => abre(`<h2>Cómo se juega</h2><p>Escoge las 16 cartas de tu tabla. La baraja se revuelve sola y el gritón va cantando una por una.</p><p>Cuando salga una carta que tengas, tócala para ponerle tu ficha. Si se te pasó, todavía la puedes marcar.</p><p>Al completar una jugada, toca <b>¡Buenas!</b> antes que los demás. Si dos gritan casi al mismo tiempo, es empate.</p><div class="jug6">${Object.keys(MODOS).map(k => `<div>${mini(k)}<br>${MODOS[k][0]}</div>`).join('')}</div>`);
+const reglas = () => abre(`<h2>Cómo se juega</h2><p>Escoge las 16 cartas de tu tabla. La baraja se revuelve sola y el gritón va cantando una por una.</p><p>Cuando salga una carta que tengas, tócala para ponerle tu ficha. Si se te pasó, todavía la puedes marcar.</p><p>Al completar una jugada, toca <b>¡Buenas!</b> antes que los demás. Si otro jugador también la tiene completa y grita enseguida, es empate y los dos ganan punto.</p><div class="jug6">${Object.keys(MODOS).map(k => `<div>${mini(k)}<br>${MODOS[k][0]}</div>`).join('')}</div>`);
 /* Mesa de un permiso temporal: al vencer se cierra en todos los celulares. Si hay una ronda en curso se deja terminar (15 minutos como máximo) y el resultado queda 25 segundos a la vista */
 let finVisto = 0, avisoFin = 0;
 setInterval(() => {
