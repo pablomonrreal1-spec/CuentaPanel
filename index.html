@@ -361,6 +361,7 @@ input[type=range]::-webkit-slider-runnable-track{background:#ddd3ee;box-shadow:i
 .in .win p{animation:pop .4s both}.in .who-won,.in .win h2{animation:pop .6s .9s cubic-bezier(.3,1.7,.5,1) both}
 @media (max-width:359px){.avs{gap:5px}.code span{width:54px}.cat h2{font-size:23px}}
 @media (prefers-reduced-motion:reduce){#bg i,.idle #wh,.bunting,.tile,.hot .l,.bulb{animation:none}[data-ph=collect] .big{animation:pop .4s both}.in .cup{animation:none}}
+.prest{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 10px 9px 14px;border-radius:16px;background:#fff8e4;box-shadow:inset 0 0 0 2px #e9c45a}.prest p{flex:1;margin:0;min-width:0}.prest b{display:block;font:400 23px/1.1 var(--d);letter-spacing:.5px;white-space:nowrap}.prest small{font-size:14px;color:var(--mut)}.masop{margin-top:14px}.masop summary{min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
 </style></head><body>
 <div id="net" hidden role="status"></div>
 <div id="bg" aria-hidden="true"></div>
@@ -3586,7 +3587,7 @@ function onMsg(t, m, retained) {
   if (t === 's') {
     if (!Array.isArray(m.players) || !m.phase) return;
     if (m.code !== Net.code) return;
-    const val = valida(m, () => onMsg(t, m, retained)); if (val !== true) { if (val === false && joining) { quit(); toast('Esa sala no la abrió el anfitrión del juego'); } return; }
+    const val = valida(m, () => onMsg(t, m, retained)); if (val !== true) { if (val === false && joining) { quit(); toast(vencida(m) ? 'Esa sala ya se cerró: se acabó el tiempo del anfitrión' : 'Esa sala no la abrió el anfitrión del juego'); } return; }
     // lo guardado en el servidor puede ser de una partida que ya abandonaron: solo se usa si yo estaba en ella y es reciente
     if (retained && !S && !(m.players.some(p => p.id === me.id) && Date.now() - m.now < 12e5)) { if (joining) joining.found = true; return; }
     if (S && !newer(m, S)) { if (!retained && m.hostId === S.hostId && m.epoch === S.epoch && m.hostId !== me.id) lastHost = Date.now(); return; }
@@ -3605,12 +3606,50 @@ function onMsg(t, m, retained) {
 const PUB = { kty: 'EC', crv: 'P-256', x: 'QHOm4gCvUrWoEQGTZrw7H2Ht1YCLzCBJJD2vEUmXhVI', y: 'bnBjYGxel6wmiji8qdXdJhY15jyyr0UhxvwHJQIh5jU' }, ECD = { name: 'ECDSA', namedCurve: 'P-256' }, SGN = { name: 'ECDSA', hash: 'SHA-256' };
 let llave = LS('llave')/*LLAVE*/, privK = null; const vistos = new Map();
 const textoPase = (code, gid, at) => new TextEncoder().encode(['basta', code, gid, at].join('|'));
-async function pase(code) { privK ||= await crypto.subtle.importKey('jwk', { ...PUB, d: llave }, ECD, false, ['sign']); const gid = rid(8), at = Date.now(); return { gid, at, pase: b64(await crypto.subtle.sign(SGN, privK, textoPase(code, gid, at))) }; }
-async function revisa(q) { return crypto.subtle.verify(SGN, await crypto.subtle.importKey('jwk', PUB, ECD, false, ['verify']), unb(q.pase), textoPase(q.code, q.gid, q.at)); }
+/* Anfitrión prestado: la clave firma una llave nueva con hora de vencimiento. Quien la recibe abre salas hasta esa hora;
+   al vencer, cada celular cierra la sala por su cuenta. No sirve para prestar ni para cerrar las salas de los demás */
+let perm = LS('permiso'), permK = null;
+const puede = () => !!llave || (!!perm && Date.now() < perm.e), arranca = () => !!llave || (puede() && S?.cert?.x === perm.x);
+const hora = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+const abreK = (j, u) => crypto.subtle.importKey('jwk', j, ECD, false, [u]), pubDe = q => ({ kty: 'EC', crv: 'P-256', x: q.x, y: q.y });
+const textoPermiso = q => new TextEncoder().encode(['basta-permiso', q.x, q.y, q.e].join('|'));
+const permisoBueno = async q => crypto.subtle.verify(SGN, await abreK(PUB, 'verify'), unb(q.f), textoPermiso(q));
+async function pase(code) {
+  const gid = rid(8), at = Date.now(), t = textoPase(code, gid, at);
+  if (llave) { privK ||= await abreK({ ...PUB, d: llave }, 'sign'); return { gid, at, pase: b64(await crypto.subtle.sign(SGN, privK, t)), cert: null }; }
+  permK ||= await abreK({ ...pubDe(perm), d: perm.d }, 'sign'); return { gid, at, pase: b64(await crypto.subtle.sign(SGN, permK, t)), cert: { x: perm.x, y: perm.y, e: perm.e, f: perm.f } };
+}
+async function revisa(q) { return (!q.cert || await permisoBueno(q.cert)) && crypto.subtle.verify(SGN, await abreK(q.cert ? pubDe(q.cert) : PUB, 'verify'), unb(q.pase), textoPase(q.code, q.gid, q.at)); }
+const vencida = q => !!q?.cert && !(Date.now() < q.cert.e);
+const Permiso = {
+  async llaves(c) { const te = new TextEncoder(), k = await crypto.subtle.importKey('raw', te.encode('permiso/' + c), 'PBKDF2', false, ['deriveBits']), b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('basta-permiso'), iterations: 300000 }, k, 384));
+    return { k: await crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']), t: RAIZ + 'permiso/' + [...b.slice(32)].map(x => x.toString(16).padStart(2, '0')).join('') }; },
+  async nuevo(h) { const j = await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey(ECD, true, ['sign', 'verify'])).privateKey), q = { x: j.x, y: j.y, d: j.d, e: Date.now() + h * 36e5 };
+    privK ||= await abreK({ ...PUB, d: llave }, 'sign'); q.f = b64(await crypto.subtle.sign(SGN, privK, textoPermiso(q)));
+    const L = 'ABCDEFGHJKMNPQRSTVWXYZ23456789', c = [...crypto.getRandomValues(new Uint32Array(8))].map(n => L[n % L.length]).join(''), o = { c, h, p: q }; LS('permisos', [o, ...this.lista()].slice(0, 6)); return o; },
+  lista: () => (Array.isArray(LS('permisos')) ? LS('permisos') : []).filter(o => o?.p?.e > Date.now()),
+  // se deja cifrado en los servidores para que baste con escribir el código
+  async deja(o) { const q = await this.llaves(o.c), iv = crypto.getRandomValues(new Uint8Array(12)), z = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, q.k, new TextEncoder().encode(JSON.stringify(o.p)))), m = new Uint8Array(12 + z.length); m.set(iv); m.set(z, 12);
+    const seg = Math.max(60, (o.p.e - Date.now()) / 1000 | 0); return new Promise(si => { let n = 0; const cs = BROKERS.map(u => { const k = conecta(u); k.on('error', () => {}); k.on('connect', () => k.publish(q.t, m, { qos: 1, retain: true, properties: { messageExpiryInterval: seg } }, e => { if (!e) { n++; si(true); } })); return k; }); setTimeout(() => { si(n > 0); cs.forEach(k => k.end(true)); }, 12000); }); },
+  async busca(c) { const q = await this.llaves(c); return new Promise(si => { let cs = []; const fin = p => { clearTimeout(t); si(p); cs.forEach(k => k.end(true)); }, t = setTimeout(() => fin(null), 13000);
+    cs = BROKERS.map(u => { const k = conecta(u); k.on('error', () => {}); k.on('connect', () => k.subscribe(q.t, { qos: 1 })); k.on('message', async (_, b) => { try { const z = new Uint8Array(b); fin(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: z.slice(0, 12) }, q.k, z.slice(12))))); } catch {} }); return k; }); }); },
+  async pon(q) { if (llave) return 'Este celular ya tiene la clave de anfitrión'; const antes = perm; try { if (!q || !(q.e > Date.now())) return 'Ese permiso ya venció'; if (!await permisoBueno(q)) return 'Ese permiso no es válido'; perm = q; permK = null; if (!await revisa({ code: 'AAAA', ...await pase('AAAA') })) throw 0; LS('permiso', q); return ''; } catch { perm = antes; permK = null; return 'Ese permiso no es válido'; } },
+  liga: o => location.origin + location.pathname + '#permiso=' + btoa(JSON.stringify(o.p)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  async deLiga() { const m = location.hash.match(/^#permiso=([\w-]+)/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); let t; try { t = await this.pon(JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch { t = 'Ese enlace no es válido'; } key = null; render(); toast(t || `¡Listo! Eres anfitrión hasta las ${hora(perm.e)}`); },
+  bonito: c => c.slice(0, 4) + '-' + c.slice(4)
+};
+/* Reloj del préstamo: avisa 10 minutos y 1 minuto antes, y a la hora exacta cierra la sala en todos los celulares */
+let avisoK = '';
+setInterval(() => {
+  if (S?.cert) { const f = S.cert.e - Date.now(), m = f < 6e4 ? 1 : f < 6e5 ? 10 : 0, k = S.cert.x + m;
+    if (f <= 0) { if (engine()) Net.clear(); quit(); toast('Se acabó el tiempo del anfitrión. La sala se cerró.', true); setTimeout(() => toast('Se acabó el tiempo del anfitrión. La sala se cerró.'), 2500); }
+    else if (m && avisoK !== k) { avisoK = k; toast(m === 1 ? 'La sala se cierra en 1 minuto' : `La sala se cierra a las ${hora(S.cert.e)}`); } }
+  if (perm && Date.now() >= perm.e) { perm = permK = null; LS('permiso', null); if (!S) { key = null; render(); } }
+}, 1000);
 // true = válida, false = no la abrió el anfitrión, undefined = revisando (llama a "luego" al terminar)
 function valida(q, luego) {
-  if (typeof q.pase !== 'string' || !(Math.abs(Date.now() - q.at) < 1296e5)) return false;
-  const k = [q.code, q.gid, q.at, q.pase].join('|'), v = vistos.get(k); if (typeof v === 'boolean') return v;
+  if (typeof q.pase !== 'string' || !(Math.abs(Date.now() - q.at) < 1296e5) || vencida(q) || (q.cert && !(q.at <= q.cert.e))) return false;
+  const k = [q.code, q.gid, q.at, q.pase, q.cert?.x, q.cert?.y, q.cert?.e, q.cert?.f].join('|'), v = vistos.get(k); if (typeof v === 'boolean') return v;
   const w = v || revisa(q).catch(() => false).then(ok => { vistos.set(k, ok); }); if (!v) vistos.set(k, w); w.then(luego);
 }
 /* «Cerrar todas las partidas»: aviso firmado con la clave; quien lo recibe sale de la sala y recarga */
@@ -3640,7 +3679,7 @@ document.addEventListener('visibilitychange', () => document.hidden ? noLimpia()
 async function ponClave(t) { const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('basta-anfitrion'), iterations: 300000 }, await crypto.subtle.importKey('raw', new TextEncoder().encode(t.toUpperCase().replace(/[^A-Z0-9]/g, '')), 'PBKDF2', false, ['deriveBits']), 256);
   const antes = llave; llave = b64(bits).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); privK = null;
   try { const z = await pase('AAAA'); if (await revisa({ code: 'AAAA', ...z })) { LS('llave', llave); return true; } } catch {} llave = antes; privK = null; return false; }
-const act = (k, d = {}) => { if (k === 'start' && !d.lobby && !d.n) { if (!llave) return toast('Solo quien tiene la clave de anfitrión puede iniciar'); const c = S?.code; pase(c).then(z => { if (S?.code === c) act('start', { ...d, n: z.gid, at: z.at, s: z.pase }); }); return; }
+const act = (k, d = {}) => { if (k === 'start' && !d.lobby && !d.n) { if (!arranca()) return toast('Solo el anfitrión puede iniciar'); const c = S?.code; pase(c).then(z => { if (S?.code === c) act('start', { ...d, n: z.gid, at: z.at, s: z.pase, c: z.cert }); }); return; }
    const m = { k, from: me.id, r: S?.round, g: S?.gid, ...d }; if (engine()) apply(m); else Net.send('a', m); };
 const ping = () => { if (S && P(me.id)) Net.send('p', { id: me.id, r: turnId(), n: draftRound === turnId() ? draft.filter(x => x?.trim()).length : 0, ...(Voice.on ? { v: { s: Voice.sid, k: Voice.pub, m: Voice.live() ? 0 : 1 } } : {}) }, { qos: 0 }); };
 
@@ -3684,7 +3723,7 @@ function apply(m) {
     case 'letras': if (!isBoss || !['turn', 'review', 'round'].includes(S.phase)) return; S.gl = []; S.used = S.letter ? [S.letter] : []; break;
     case 'start': { if (!['lobby', 'final'].includes(S.phase) && !(m.re && !m.lobby)) return; const z = { round: 0, hist: [], wild: {}, ban: {}, gl: [] };
       if (m.lobby) { if (!isBoss) return; Object.assign(S, z, { phase: 'lobby', ans: {}, ov: {}, turn: null }); break; }
-      { const c = S.code; if (m.n === S.gid || !P(from) || valida({ code: c, gid: m.n, at: m.at, pase: m.s }, () => { if (S?.code === c && engine()) apply(m); }) !== true) return; Object.assign(z, { gid: m.n, at: m.at, pase: m.s, owner: from, due: from }); }
+      { const c = S.code; if (m.n === S.gid || !P(from) || (m.c && m.c.x !== S.cert?.x) || valida({ code: c, gid: m.n, at: m.at, pase: m.s, cert: m.c || null }, () => { if (S?.code === c && engine()) apply(m); }) !== true) return; Object.assign(z, { gid: m.n, at: m.at, pase: m.s, cert: m.c || null, owner: from, due: from }); }
       Object.assign(S, z); nextTurn(); break; }
     case 'spin': {
       if (S.phase !== 'turn' || !same || !(from === S.turn || isBoss || now() - S.turnAt > 20000)) return;
@@ -3838,7 +3877,7 @@ async function identity() { // el mismo celular conserva su lugar; otra pestaña
 }
 function saveMe() { me.name = $('#name').value.trim().slice(0, 14); if (!me.name) { toast('Escribe tu nombre primero'); $('#name').focus(); return false; } LS('name', me.name); LS('av', me.av); return true; }
 async function create() {
-  if (!llave) return openPop(clavePop(), true); if (!saveMe()) return; await identity(); const code = Array.from({ length: 4 }, () => pick('BCDFGHJKLMNPRSTVXZ'.split(''))).join('');
+  if (!puede()) return openPop(clavePop(), true); if (!saveMe()) return; await identity(); const code = Array.from({ length: 4 }, () => pick('BCDFGHJKLMNPRSTVXZ'.split(''))).join('');
   const z = await pase(code); off = 0; S = Object.assign(newRoom(code), z); S.players.push({ id: me.id, name: me.name, av: me.av, team: 0 }); enter(code); push();
 }
 async function join(code, asTv = false) {
@@ -3863,7 +3902,7 @@ const bossName = () => { const o = P(S.owner); return o && online(o.id) ? o.name
 const EMN = { '😂': 'risa', '👏': 'aplauso', '🔥': 'fuego', '😱': 'susto', '🤨': 'duda', '❤️': 'corazon', '😡': 'enojo' }, EMO = Object.keys(EMN);
 const reacts = () => !tv && S.players.length > 1 ? `<div class="emo" role="group" aria-label="Reacciones">${EMO.map(e => `<button data-a="emo" data-v="${e}" aria-label="Mandar ${EMN[e]}">${img(EMN[e])}</button>`).join('')}</div>` : '';
 // lo que solo usa el anfitrión va junto y cerrado
-const hostBox = (end = true) => !boss() || (S.players.length < 2 && !end) ? '' : `<details class="card hostbox"><summary>${ui('crown')}<span>Opciones del anfitrión</span></summary>${S.players.length > 1 ? `<p class="note">Toca a alguien para bloquearlo una ronda, darle el control o sacarlo.</p><div class="people">${S.players.filter(p => p.id !== S.owner).map(p => `<button data-a="person" data-v="${esc(p.id)}" class="pl ${online(p.id) ? '' : 'off'}">${avatar(p)}<span class="n">${esc(p.name)}${S.ban?.[p.id] >= S.round && S.ban[p.id] === banRound(S) ? '<small class="bad">Bloqueado una ronda</small>' : ''}</span>${ui('chevron-right')}</button>`).join('')}</div>` : ''}${end ? `<button class="link" data-a="letras">${ui('type')}Reiniciar las letras de la ruleta</button>${llave ? `<button class="link" data-a="reinicia">${ui('repeat')}Reiniciar la partida desde cero</button>` : ''}` : ''}${end ? `<button class="link" data-a="end">${ui('flag')}Terminar el juego</button>` : ''}</details>`;
+const hostBox = (end = true) => !boss() || (S.players.length < 2 && !end) ? '' : `<details class="card hostbox"><summary>${ui('crown')}<span>Opciones del anfitrión</span></summary>${S.players.length > 1 ? `<p class="note">Toca a alguien para bloquearlo una ronda, darle el control o sacarlo.</p><div class="people">${S.players.filter(p => p.id !== S.owner).map(p => `<button data-a="person" data-v="${esc(p.id)}" class="pl ${online(p.id) ? '' : 'off'}">${avatar(p)}<span class="n">${esc(p.name)}${S.ban?.[p.id] >= S.round && S.ban[p.id] === banRound(S) ? '<small class="bad">Bloqueado una ronda</small>' : ''}</span>${ui('chevron-right')}</button>`).join('')}</div>` : ''}${end ? `<button class="link" data-a="letras">${ui('type')}Reiniciar las letras de la ruleta</button>${arranca() ? `<button class="link" data-a="reinicia">${ui('repeat')}Reiniciar la partida desde cero</button>` : ''}` : ''}${end ? `<button class="link" data-a="end">${ui('flag')}Terminar el juego</button>` : ''}</details>`;
 const waitFor = t => tv ? '' : `<div class="hint">${ui('eye')}<span>${t}</span></div>`;
 const seg = (k, v, opts) => `<div class="seg">${opts.map(([x, l]) => `<button data-a="cfg" data-k="${k}" data-v="${x}" aria-pressed="${x === v}">${l}</button>`).join('')}</div>`;
 
@@ -3876,13 +3915,13 @@ const SCR = {
     <p>Junta a tus amigos, cada quien en su celular</p></div>
     <section class="card"><div class="who-am"><span class="av xl" style="--av:#ffe9a0">${img(AVN[me.av])}</span><div class="g"><label for="name">Tu nombre</label><input id="name" maxlength="14" autocomplete="nickname" placeholder="¿Cómo te llamas?" value="${esc(me.name)}"></div></div>
     <div class="avs" role="group" aria-label="Elige tu personaje">${AVS.map(a => `<button data-a="av" data-v="${a}" aria-label="${AVN[a]}" aria-pressed="${a === me.av}">${img(AVN[a])}</button>`).join('')}</div></section>
-    ${code ? `<button class="btn" data-a="join" data-v="${code}">Entrar a la sala ${code}</button><button class="link" data-a="nohash">${llave ? 'Entrar a otra sala o crear una' : 'Entrar a otra sala'}</button>` : `
-    ${llave ? `<button class="btn" data-a="create">${ui('plus')}Crear una sala</button>` : ''}
-    <section class="card"><label for="code">${llave ? '¿Ya te pasaron un código?' : 'Escribe el código que te pasó el anfitrión'}</label><div class="row"><input id="code" class="g" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="4 letras"><button class="btn blue sm fit" data-a="joincode">Entrar</button></div><button class="link soft" data-a="jointv">${ui('monitor')}Usar este aparato como pantalla grande</button></section>`}
+    ${code ? `<button class="btn" data-a="join" data-v="${code}">Entrar a la sala ${code}</button><button class="link" data-a="nohash">${puede() ? 'Entrar a otra sala o crear una' : 'Entrar a otra sala'}</button>` : `
+    ${puede() ? `<button class="btn" data-a="create">${ui('plus')}Crear una sala</button>` : ''}
+    <section class="card"><label for="code">${puede() ? '¿Ya te pasaron un código?' : 'Escribe el código que te pasó el anfitrión'}</label><div class="row"><input id="code" class="g" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="4 letras"><button class="btn blue sm fit" data-a="joincode">Entrar</button></div><button class="link soft" data-a="jointv">${ui('monitor')}Usar este aparato como pantalla grande</button></section>`}
     <section class="card list"><details><summary>${ui('circle-question-mark')}<span>Cómo se juega</span></summary><ol class="note"><li>El anfitrión elige la edición y empieza.</li><li>En cada ronda alguien gira la ruleta y a todos les sale la misma letra, más una categoría sorpresa.</li><li>Quien llena todo primero presiona ¡BASTA! y se bloquean todas las hojas.</li><li>Los puntos salen solos: 100 si nadie más la puso, 50 si la repiten 2 o 3 y 25 si la repiten 4 o más. Vacía o con otra letra vale 0.</li><li>Si una palabra no te convence, toca la mano para reclamar. El anfitrión decide y ajusta los puntos.</li><li>Tienes un comodín por partida: si una categoría no te sale, toca «Comodín» en su renglón y te la cambia por otra. La nueva vale 50.</li><li>Si alguien hace trampa, el anfitrión puede bloquearlo una ronda: en la revisión toca “Trampa” junto a su palabra.</li><li>En cada ronda se anuncia quién ganó. La última vale doble y los totales salen hasta el podio.</li></ol></details>
     <button class="li" data-a="mute">${ui('volume-2')}<span>Sonido</span></button>
     ${llave ? `<button class="li" data-a="prueba">${ui('graduation-cap')}<span>Prueba personal</span></button>` : ''}
-    <button class="li" data-a="clave">${ui('crown')}<span>${llave ? 'Clave de anfitrión activa' : 'Soy el anfitrión'}</span></button>
+    <button class="li" data-a="clave">${ui('crown')}<span>${llave ? 'Prestar el anfitrión' : puede() ? `Eres anfitrión hasta las ${hora(perm.e)}` : 'Soy el anfitrión'}</span></button>
     ${champs.length ? `<details><summary>${ui('trophy')}<span>Temporada</span></summary>${season()}<p class="note">Últimas partidas</p><div class="champs">${champs.slice(0, 5).map(c => `<div><b>${esc(c.n)}</b><span>${esc(c.p)} puntos · ${esc(c.e)}</span><small>${new Date(c.d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</small></div>`).join('')}</div><button class="link soft" data-a="newseason">${ui('repeat')}Empezar una temporada nueva</button></details>` : ''}
     ${matchMedia('(display-mode:standalone)').matches || navigator.standalone ? '' : `<details><summary>${ui('smartphone')}<span>Ponlo en tu pantalla de inicio</span></summary><ol class="note">${/Android/.test(navigator.userAgent) ? '<li>Abre este juego en Chrome.</li><li>Toca el menú de los tres puntos.</li><li>Elige Agregar a pantalla principal.</li>' : '<li>Abre este juego en Safari.</li><li>Toca el botón Compartir.</li><li>Elige Agregar a inicio.</li>'}</ol></details>`}</section>`;
   },
@@ -3892,7 +3931,8 @@ const SCR = {
     const go = `<button class="btn stick" data-a="start">${ui('play')}<span>${n > 1 ? '¡Empezar!' : 'Prueba personal'}<small>Edición ${ed(S).name}</small></span></button>`;
     const eds = `<div class="eds ${b ? 'six' : ''}">${Object.entries(ED).filter(([k]) => b || k === S.ed).map(([k, e]) => `<${b ? `button data-a="cfg" data-k="ed" data-v="${k}" aria-pressed="${k === S.ed}"` : 'div'} class="ed ${k === S.ed ? 'on' : ''}">${img(e.icon)}<b>${e.name}</b>${b ? '' : `<small>${e.sub}</small>`}${b && k === S.ed ? `<span class="tick">${ui('check')}</span>` : ''}</${b ? 'button' : 'div'}>`).join('')}</div>`;
     const person = p => { const can = b || (S.teams && p.id === me.id), T = TEAMS[p.team || 0]; return `<${can ? `button data-a="person" data-v="${esc(p.id)}"` : 'div'} class="pl ${online(p.id) ? '' : 'off'} ${newIds.includes(p.id) ? 'new' : ''}" data-p="${esc(p.id)}">${avatar(p)}<span class="n">${esc(p.name)}${p.id === S.owner ? `<span class="own" title="Anfitrión">${ui('crown')}</span>` : ''}${S.teams ? `<small style="color:${T[1]}">${T[0]}</small>` : ''}</span></${can ? 'button' : 'div'}>`; };
-    return bar() + `<section class="card"><p class="center note">Código de la sala</p><div class="code">${[...S.code].map(c => `<span>${esc(c)}</span>`).join('')}</div>${web && b ? `<button class="btn grn sm" data-a="share">${ui('share-2')}Invitar amigos</button><details class="qrd"><summary>${ui('qr-code')}<span>Mostrar código QR</span></summary>${qr(link())}</details>` : ''}</section>
+    const ini = arranca() && (llave || n > 1) ? go : arranca() ? waitFor('Invita a alguien para poder empezar') : '';
+    return bar() + `<section class="card"><p class="center note">Código de la sala</p><div class="code">${[...S.code].map(c => `<span>${esc(c)}</span>`).join('')}</div>${S.cert ? `<p class="note center">Esta sala se cierra sola a las ${hora(S.cert.e)}</p>` : ''}${web && b ? `<button class="btn grn sm" data-a="share">${ui('share-2')}Invitar amigos</button><details class="qrd"><summary>${ui('qr-code')}<span>Mostrar código QR</span></summary>${qr(link())}</details>` : ''}</section>
     <section class="card">${head('users', n === 1 ? 'Solo estás tú por ahora' : 'Ya son ' + n)}<div class="people ${n > 3 ? 'two' : ''}">${S.players.map(person).join('')}</div>${b && n > 1 ? '<p class="note">Toca a alguien para darle el control o sacarlo.</p>' : S.teams && !b ? '<p class="note">Toca tu nombre para cambiar de equipo.</p>' : ''}</section>
     <section class="card">${head('play', 'Edición')}${eds}${b ? `<p class="note center">${ed(S).sub}</p>` : ''}</section>
     ${b ? `<details class="card more"><summary>${ui('sliders-horizontal')}<span>Más opciones<small>${[S.rounds ? S.rounds + ' rondas' : 'Sin fin', Math.floor(S.secs / 60) + ':' + String(S.secs % 60).padStart(2, '0'), S.teams ? S.teams + ' equipos' : 'cada quien por su cuenta'].join(' · ')}</small></span></summary><div class="opts">
@@ -3904,7 +3944,7 @@ const SCR = {
       ${head('check', 'Categorías fijas')}<div class="chips">${ed(S).base.map((x, i) => `<button data-a="off" data-v="${i}" aria-pressed="${!S.off.includes(i)}">${esc(x[0])}</button>`).join('')}</div>
       ${head('list-plus', 'Tus sorpresas')}<div class="row"><input id="own" class="g" maxlength="40" autocomplete="off" placeholder="Escribe una categoría"><button class="btn blue sm fit" data-a="addown" aria-label="Agregar">${ui('plus')}</button></div>${S.own.length ? `<div class="chips own">${S.own.map(x => `<button data-a="delown" data-v="${esc(x)}" aria-label="Quitar ${esc(x)}">${esc(x)}${ui('x')}</button>`).join('')}</div>${seg('ownMode', S.ownMode, [['mix', 'Mezclarlas'], ['solo', 'Solo las mías']])}` : ''}
       ${head('monitor', 'Pantalla para proyector')}<p class="note">En la computadora abre el juego, escribe el código ${esc(S.code)} y toca “Usar este aparato como pantalla grande”.</p></div></details>
-    ${llave ? go : waitFor('Solo quien tiene la clave de anfitrión puede empezar')}` : (llave ? go : '') + waitFor(`${esc(bossName())} está por empezar: ${S.rounds ? S.rounds + ' rondas' : 'rondas sin fin'} de ${Math.floor(S.secs / 60)}:${String(S.secs % 60).padStart(2, '0')}`)}`;
+    ${ini || waitFor('Solo el anfitrión puede empezar')}` : ini + waitFor(`${esc(bossName())} está por empezar: ${S.rounds ? S.rounds + ' rondas' : 'rondas sin fin'} de ${Math.floor(S.secs / 60)}:${String(S.secs % 60).padStart(2, '0')}`)}`;
   },
   turn() {
     const mine = S.turn === me.id, p = P(S.turn);
@@ -3947,7 +3987,7 @@ const SCR = {
     ${aw.length ? `<div class="aws">${aw.map(([p, t, n, d]) => `<div>${img(p)}<small>${t}</small><b>${esc(n)}</b><span>${d}</span></div>`).join('')}</div>` : ''}
     ${r.length > 3 || S.teams ? board() : ''}${tv ? '' : `<details class="card"><summary>${ui('table-2')}<span>Puntos por ronda</span></summary><div class="scr"><table><tr><th>Jugador</th>${S.hist.map(h => `<th>${esc(h.l)}${h.d ? ' ×2' : ''}</th>`).join('')}<th>Total</th></tr>${S.players.map(p => ({ p, t: S.hist.reduce((t, h) => t + (h.pts[p.id] || 0), 0) })).sort((x, y) => y.t - x.t).map(x => `<tr><td>${esc(x.p.name)}</td>${S.hist.map(h => `<td>${h.pts[x.p.id] ?? 0}</td>`).join('')}<td><b>${x.t}</b></td></tr>`).join('')}</table></div></details>`}
     ${tv ? '' : `<details class="card"><summary>${ui('trophy')}<span>Temporada</span></summary>${season()}</details>`}
-    ${llave && !tv ? `<button class="btn" data-a="again">${ui('repeat')}Jugar otra vez</button>` : ''}${boss() ? `<button class="btn wht sm" data-a="tolobby">Volver a la sala</button>${hostBox(false)}` : ''}${llave ? '' : waitFor('Solo quien tiene la clave de anfitrión puede iniciar otra partida')}</div>`;
+    ${arranca() && !tv ? `<button class="btn" data-a="again">${ui('repeat')}Jugar otra vez</button>` : ''}${boss() ? `<button class="btn wht sm" data-a="tolobby">Volver a la sala</button>${hostBox(false)}` : ''}${arranca() ? '' : waitFor('Solo el anfitrión puede iniciar otra partida')}</div>`;
   }
 };
 /* Pantalla grande: mismo juego, sin controles y a lo ancho */
@@ -4109,7 +4149,9 @@ const pop = $('#pop');
 function openPop(h, alto = false) { pop.classList.toggle('alto', alto); pop.innerHTML = `<div class="card" role="dialog" aria-modal="true">${h}<button class="btn sm wht" data-a="closepop">Listo</button></div>`; pop.hidden = false; }
 function closePop() { const p = $('#pop'); p.hidden = true; p.innerHTML = ''; }
 $('#pop').addEventListener('click', e => { if (e.target.id === 'pop') closePop(); });
-const clavePop = () => llave ? `<h3>${ui('crown')}<span>Clave activa</span></h3><p class="note">Este celular puede crear salas e iniciar partidas.</p><button class="btn sm red" data-a="cierratodo">Cerrar todas las partidas</button><p class="note">Saca a todos de cualquier sala y les recarga el juego. Después crea una sala nueva.</p><button class="link soft" data-a="sinclave">Quitar la clave de este celular</button>` : `<h3>${ui('crown')}<span>Clave de anfitrión</span></h3><label for="clave">Solo con esta clave se pueden crear salas e iniciar partidas</label><input id="clave" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"><button class="btn sm" data-a="ponclave">Activar</button>`;
+const clavePop = () => llave ? `<h3>${ui('crown')}<span>Prestar el anfitrión</span></h3><p class="note">Crea un código para que otra persona abra salas y empiece partidas desde su celular. Al terminar el tiempo, sus salas se cierran solas.</p><div class="row">${[3, 6].map(h => `<button class="btn sm g" data-a="presta" data-v="${h}">${h} horas</button>`).join('')}</div>${Permiso.lista().map((o, i) => `<div class="prest"><p><b>${Permiso.bonito(o.c)}</b><small>Vale hasta las ${hora(o.p.e)}</small></p><button class="btn grn sm fit" data-a="mandap" data-v="${i}">${ui('share-2')}Enviar</button></div>`).join('')}<details class="masop"><summary>Más opciones</summary><button class="btn sm red" data-a="cierratodo">Cerrar todas las partidas</button><p class="note">Saca a todos de cualquier sala y les recarga el juego.</p><button class="link soft" data-a="sinclave">Quitar la clave de este celular</button></details>`
+  : puede() ? `<h3>${ui('crown')}<span>Eres anfitrión</span></h3><p class="note">Te prestaron el anfitrión hasta las ${hora(perm.e)}. A esa hora se cierran las salas que hayas abierto.</p><button class="link soft" data-a="sinclave">Dejar de ser anfitrión</button>`
+  : `<h3>${ui('crown')}<span>Soy el anfitrión</span></h3><label for="clave">Escribe el código que te prestaron o tu clave</label><input id="clave" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"><button class="btn sm" data-a="ponclave">Activar</button>`;
 const volPop = () => `<h3>${ui('volume-2')}<span>Sonido</span></h3><label for="vm">Música</label><input type="range" id="vm" min="0" max="1" step=".05" value="${vol.m}"><label for="ve">Efectos</label><input type="range" id="ve" min="0" max="1" step=".05" value="${vol.e}"><button class="btn sm blue" data-a="testsnd">Probar sonido</button>`;
 $('#pop').addEventListener('input', e => { const k = { vm: 'm', ve: 'e' }[e.target.id]; if (!k) return; vol[k] = +e.target.value; LS('vol', vol); setVol(); keepAlive(); app.querySelectorAll('.ico[data-a=mute]').forEach(b => b.innerHTML = ICON['s' + snd]); });
 $('#pop').addEventListener('change', e => { if (e.target.id === 've') sfx.p100(); });
@@ -4170,10 +4212,13 @@ document.addEventListener('click', async e => {
     case 'testsnd': if (!vol.e) { vol.e = .8; LS('vol', vol); setVol(); openPop(volPop()); } stale = true; audioOn(e); toast('Probando…'); { let n = 0; const go = () => { if (canPlay()) { sfx.win(.1); buzz(60); toast('Está sonando. Si no lo oyes, sube el volumen.'); } else if (n++ < 12) setTimeout(go, 120); else toast('Tu navegador no dejó sonar. Toca otra vez.'); }; go(); } break;
     case 'leave': sure(b, 'Toca otra vez para salir de la sala', leave); break;
     case 'mute': openPop(volPop()); break;
-    case 'clave': openPop(clavePop(), true); if (!llave) $('#clave').focus(); break;
+    case 'clave': openPop(clavePop(), true); $('#clave')?.focus(); break;
+    case 'presta': { if (!llave) break; document.querySelectorAll('[data-a=presta]').forEach(x => x.disabled = true); let o, bien = false; try { o = await Permiso.nuevo(+v); openPop(clavePop(), true); toast('Creando el código…', true); bien = await Permiso.deja(o); } catch {} toast(!o ? 'No se pudo crear el código' : bien ? `Listo: ${Permiso.bonito(o.c)}` : 'Sin conexión el código no sirve. Manda el enlace con «Enviar»'); break; }
+    case 'mandap': { const o = Permiso.lista()[+v]; if (!o) { openPop(clavePop(), true); break; } Permiso.deja(o).catch(() => {}); const t = `Te presto el anfitrión de Basta hasta las ${hora(o.p.e)}. Abre este enlace o escribe el código ${Permiso.bonito(o.c)} en «Soy el anfitrión».`, u = Permiso.liga(o);
+      try { if (navigator.share) { await navigator.share({ title: 'Anfitrión de Basta', text: t, url: u }); break; } } catch (e) { if (e.name === 'AbortError') break; } try { await navigator.clipboard.writeText(t + ' ' + u); toast('Mensaje copiado. Pégalo en el chat'); } catch { toast('Dile el código: ' + Permiso.bonito(o.c)); } break; }
     case 'cierratodo': sure(b, 'Toca otra vez para cerrar todas las partidas', async () => { toast('Cerrando…', true); const n = await cierraTodo(); closePop(); key = null; render(); toast(n ? 'Listo: se cerraron todas las partidas' : 'No se pudo. Revisa tu internet e intenta otra vez.'); }); break;
-    case 'sinclave': sure(b, 'Toca otra vez para quitarla', () => { llave = null; privK = null; LS('llave', null); closePop(); key = null; render(); }); break;
-    case 'ponclave': { b.disabled = true; b.textContent = 'Revisando…'; let ok = false; try { ok = await ponClave($('#clave').value); } catch {} if (ok) { const n = $('#name')?.value.trim(); if (n) { me.name = n.slice(0, 14); LS('name', me.name); } closePop(); key = null; render(); toast('¡Listo! Ya puedes crear salas'); } else { b.disabled = false; b.textContent = 'Activar'; toast('Esa clave no es correcta'); } break; }
+    case 'sinclave': sure(b, 'Toca otra vez para quitarla', () => { if (llave) { llave = null; privK = null; LS('llave', null); } else { perm = permK = null; LS('permiso', null); } closePop(); key = null; render(); }); break;
+    case 'ponclave': { b.disabled = true; b.textContent = 'Revisando…'; let ok = false, mal = ''; const t = $('#clave').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); try { if (t.length === 8) { const q = await Permiso.busca(t); mal = q ? await Permiso.pon(q) : 'No encontré ese código. Revísalo o pide el enlace'; ok = !mal; } else ok = await ponClave(t); } catch {} if (ok) { const n = $('#name')?.value.trim(); if (n) { me.name = n.slice(0, 14); LS('name', me.name); } closePop(); key = null; render(); toast(llave ? '¡Listo! Ya puedes crear salas' : `¡Listo! Eres anfitrión hasta las ${hora(perm.e)}`); } else { b.disabled = false; b.textContent = 'Activar'; toast(mal || 'Esa clave no es correcta'); } break; }
     case 'closepop': closePop(); break;
     case 'jointv': join($('#code').value, true); break;
     case 'person': openPop(personPop(v)); break;
@@ -4226,10 +4271,10 @@ let bgNow = ''; function paintBg() { const k = bib(S) ? 'b' : 'n'; if (bgNow ===
   $('#bg').innerHTML = it.map((l, i) => `<i style="left:${(i * 37 + 4) % 92}%;font-size:${54 + i * 23 % 60}px;animation-duration:${26 + i * 7 % 17}s;animation-delay:-${i * 4.3}s">${k === 'b' ? img(l) : l}</i>`).join(''); }
 paintBg();
 const hashCode = () => location.hash.match(/^#([a-z]{4})$/i)?.[1].toUpperCase();
-addEventListener('hashchange', () => { const c = hashCode(); if (S || joining) { if (!c || c === Net.code) return; bye(); quit(); history.replaceState(null, '', '#' + c); } key = null; render(); });
+addEventListener('hashchange', () => { if (/^#permiso=/.test(location.hash)) return void Permiso.deLiga(); const c = hashCode(); if (S || joining) { if (!c || c === Net.code) return; bye(); quit(); history.replaceState(null, '', '#' + c); } key = null; render(); });
 
 /* Si hay una versión nueva publicada, el juego se actualiza solo (nunca a media sala) */
-const VER = '7dadb11ef1';
+const VER = '194f1fe978';
 async function update() {
   if (S || joining || !/^https?:/.test(location.protocol) || document.hidden) return;
   try { const v = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).v; if (!v || v === VER || SS('nueva') === v || S || joining) return; const n = $('#name'); if (n?.value.trim()) LS('name', n.value.trim().slice(0, 14)); LS('av', me.av); SS('nueva', v); location.replace(location.pathname + '?v=' + v + location.hash); } catch {}
@@ -4239,7 +4284,7 @@ setInterval(async () => { if (document.hidden || !/^https?:/.test(location.proto
 update(); document.addEventListener('visibilitychange', update); addEventListener('pageshow', e => e.persisted && update());
 
 /* Si se recarga la página a media partida, vuelve solo a su lugar */
-(async () => { const r = SS('room'), big = location.hash.match(/^#([a-z]{4})-tv$/i)?.[1] || (SS('tv') && r); if (big) return join(big, true); if (r && hashCode() && hashCode() !== r) SS('room', null); else if (r && me.name) { await identity(); joining = { code: r, tries: 0, at: Date.now(), found: false }; enter(r); } render(); })();
+(async () => { await Permiso.deLiga(); const r = SS('room'), big = location.hash.match(/^#([a-z]{4})-tv$/i)?.[1] || (SS('tv') && r); if (big) return join(big, true); if (r && hashCode() && hashCode() !== r) SS('room', null); else if (r && me.name) { await identity(); joining = { code: r, tries: 0, at: Date.now(), found: false }; enter(r); } render(); })();
 
 })();
 
