@@ -95,7 +95,7 @@ const PUB = { kty: 'EC', crv: 'P-256', x: 'QHOm4gCvUrWoEQGTZrw7H2Ht1YCLzCBJJD2vE
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), unb = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 let llave = LS('llave'), privK = null; const vistos = new Map(), textoPase = (c, r, g, at) => new TextEncoder().encode(['loteria', c, r, g, at].join('|'));
 /* Permiso temporal: el anfitrión general firma una llave nueva con hora de vencimiento. Quien la recibe abre mesas hasta esa hora y no puede prestar permisos */
-let perm = LS('permiso'), permK = null;
+let perm = LS('permiso'), permK = null, limSolo = perm?.e || 0;
 const puede = () => !!llave || !!perm && Date.now() < perm.e, hora = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
 const textoPermiso = p => new TextEncoder().encode(['loteria-permiso', p.x, p.y, p.e].join('|')), pubDe = p => ({ kty: 'EC', crv: 'P-256', x: p.x, y: p.y }), abreK = (j, u) => crypto.subtle.importKey('jwk', j, ECD, false, [u]);
 async function pase(c, r) {
@@ -116,7 +116,7 @@ const Permiso = {
     return new Promise(si => { let n = 0; const cs = BROKERS.map(u => { const k = conecta(u); k.on('error', () => {}); k.on('connect', () => k.publish(q.t, m, { qos: 1, retain: true, properties: { messageExpiryInterval: seg } }, e => { if (!e) { n++; si(true); } })); return k; }); setTimeout(() => { si(n > 0); cs.forEach(k => k.end(true)); }, 12000); }); },
   async busca(c) { const q = await this.llaves(c); return new Promise(si => { let cs = []; const fin = p => { clearTimeout(t); si(p); cs.forEach(k => k.end(true)); }, t = setTimeout(() => fin(null), 13000);
     cs = BROKERS.map(u => { const k = conecta(u); k.on('error', () => {}); k.on('connect', () => k.subscribe(q.t, { qos: 1 })); k.on('message', async (_, b) => { try { const z = new Uint8Array(b); fin(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: z.slice(0, 12) }, q.k, z.slice(12))))); } catch {} }); return k; }); }); },
-  async pon(p) { if (llave) return 'Este celular ya es el anfitrión general'; try { if (!p || !(p.e > Date.now())) return 'Ese permiso ya venció'; if (!await permisoBueno(p)) return 'Ese permiso no es válido'; const antes = perm; perm = p; permK = null; const z = await pase('AAAA', 0); if (!await revisa('AAAA', 0, z)) { perm = antes; permK = null; return 'Ese permiso no es válido'; } LS('permiso', p); return ''; } catch { return 'Ese permiso no es válido'; } },
+  async pon(p) { if (llave) return 'Este celular ya es el anfitrión general'; try { if (!p || !(p.e > Date.now())) return 'Ese permiso ya venció'; if (!await permisoBueno(p)) return 'Ese permiso no es válido'; const antes = perm; perm = p; limSolo = p.e; permK = null; const z = await pase('AAAA', 0); if (!await revisa('AAAA', 0, z)) { perm = antes; permK = null; return 'Ese permiso no es válido'; } LS('permiso', p); return ''; } catch { return 'Ese permiso no es válido'; } },
   liga: o => location.origin + location.pathname + '#permiso=' + btoa(JSON.stringify(o.p)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
   bonito: c => c.slice(0, 4) + '-' + c.slice(4)
 };
@@ -316,7 +316,16 @@ function final() {
 }
 const abre = h => { hojaE.innerHTML = `<div class="pz"><button class="rd cie" data-a="cierra" aria-label="Cerrar">${IC.x}</button>${h}</div>`; hojaE.hidden = false; };
 const reglas = () => abre(`<h2>Cómo se juega</h2><p>Escoge las 16 cartas de tu tabla. La baraja se revuelve sola y el gritón va cantando una por una.</p><p>Cuando salga una carta que tengas, tócala para ponerle tu ficha. Si se te pasó, todavía la puedes marcar.</p><p>Al completar una jugada, toca <b>¡Buenas!</b> antes que los demás. Si dos gritan casi al mismo tiempo, es empate.</p><div class="jug6">${Object.keys(MODOS).map(k => `<div>${mini(k)}<br>${MODOS[k][0]}</div>`).join('')}</div>`);
-function sal() { if (S && !S.solo) { if (host()) { const o = S.jug.find(p => p.id !== me.id && !/^bot/.test(p.id) && enLinea(p.id)); S.jug = S.jug.filter(p => p.id !== me.id); if (o) { S.host = o.id; S.ep++; S.sq = 0; Net.send('s', { S }); } } else Net.send('a', { k: 'sale', from: me.id }); } S = null; mazo = []; pend = null; marcaK = ''; SS('host', null); SS('code', null); SS('marcas', null); Snd.calla(); setTimeout(() => !S && Net.leave(), 150); vista = 'inicio'; hojaE.hidden = finE.hidden = true; pinta(); }
+/* Mesa de un permiso temporal: al vencer se cierra en todos los celulares. Si hay una ronda en curso se deja terminar (15 minutos como máximo) y el resultado queda 25 segundos a la vista */
+let finVisto = 0, avisoFin = 0;
+setInterval(() => {
+  if (!S) { finVisto = avisoFin = 0; return; } const e = S.solo ? (llave ? 0 : limSolo) : S.pz?.c?.e; if (!e) return; const t = Date.now();
+  finVisto = S.fase === 'fin' ? finVisto || t : 0;
+  if (t < e) { if (e - t < 3e5 && avisoFin !== e) { avisoFin = e; toast(`El permiso vence a las ${hora(e)} y la mesa se cerrará`); } return; }
+  if (S.fase === 'juego' && t < e + 9e5 || finVisto && t - finVisto < 25000) return;
+  sal(true); toast('Se terminó el tiempo del anfitrión y la mesa se cerró');
+}, 1000);
+function sal(cierre) { if (S && !S.solo && !cierre) { if (host()) { const o = S.jug.find(p => p.id !== me.id && !/^bot/.test(p.id) && enLinea(p.id)); S.jug = S.jug.filter(p => p.id !== me.id); if (o) { S.host = o.id; S.ep++; S.sq = 0; Net.send('s', { S }); } } else Net.send('a', { k: 'sale', from: me.id }); } S = null; mazo = []; pend = null; marcaK = ''; SS('host', null); SS('code', null); SS('marcas', null); Snd.calla(); setTimeout(() => !S && Net.leave(), 150); vista = 'inicio'; hojaE.hidden = finE.hidden = true; pinta(); }
 
 /* ───────── Toques ───────── */
 const nombre = () => { const e = $('#nombre'); if (e) me.n = e.value.trim().slice(0, 14); if (!me.n) { toast('Escribe tu nombre para entrar'); e?.focus(); return false; } LS('n', me.n); return true; };
@@ -342,7 +351,7 @@ const A = {
   async empieza() { if (!puede()) return toast('Solo el anfitrión puede empezar'); if (!S) return; const c = S.code, n = S.ronda + 1, pz = S.solo ? null : await pase(c, n); if (S?.code === c && S.ronda === n - 1) manda('empieza', { pz }); }, sigue() { if (puede()) manda('sigue'); },
   clave() {
     const e = $('#nombre'); if (e) { me.n = e.value.trim().slice(0, 14); LS('n', me.n); } const l = Permiso.lista();
-    if (llave) return abre(`<h2>Prestar anfitrión</h2><p>Crea un código para que otra persona abra mesas y empiece partidas desde su celular. Al vencer, deja de servir solo.</p><div class="tres">${[1, 3, 6].map(h => `<button class="b ${h === 3 ? '' : 'cr'} ch" data-a="presta" data-i="${h}">${h} ${h > 1 ? 'horas' : 'hora'}</button>`).join('')}</div>${l.length ? `<div class="pms">${l.map((o, i) => `<div><p><b>${Permiso.bonito(o.c)}</b><small>Vale hasta las ${hora(o.p.e)}</small></p><button class="b tu ch" data-a="mandap" data-i="${i}">${IC.com}Enviar</button></div>`).join('')}</div>` : ''}<button class="lig" data-a="sinclave">Quitar mi clave de este celular</button>`);
+    if (llave) return abre(`<h2>Prestar anfitrión</h2><p>Crea un código para que otra persona abra mesas y empiece partidas desde su celular. Al vencer, sus mesas se cierran solas.</p><div class="tres">${[1, 3, 6].map(h => `<button class="b ${h === 3 ? '' : 'cr'} ch" data-a="presta" data-i="${h}">${h} ${h > 1 ? 'horas' : 'hora'}</button>`).join('')}</div>${l.length ? `<div class="pms">${l.map((o, i) => `<div><p><b>${Permiso.bonito(o.c)}</b><small>Vale hasta las ${hora(o.p.e)}</small></p><button class="b tu ch" data-a="mandap" data-i="${i}">${IC.com}Enviar</button></div>`).join('')}</div>` : ''}<button class="lig" data-a="sinclave">Quitar mi clave de este celular</button>`);
     if (puede()) return abre(`<h2>Eres anfitrión</h2><p>Puedes abrir mesas, empezar partidas y jugar solo hasta las ${hora(perm.e)}.</p><button class="b cr ch" data-a="sinclave" style="margin-top:14px">Dejar de ser anfitrión</button>`);
     abre('<h2>Código de anfitrión</h2><p>Escribe el código que te prestaron o tu clave general.</p><input class="in cla" id="clave" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Código de anfitrión"><button class="b" data-a="ponclave">Activar</button>'); $('#clave')?.focus();
   },

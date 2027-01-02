@@ -242,6 +242,42 @@ h2,h3{color:#7a0c2c;text-shadow:0 1px 0 #fff,0 2px 3px #7a430f45}
 </style></head><body>
 <div id="app"></div><div id="fin" hidden></div><div id="hoja" hidden></div><div id="toast" role="status"></div>
 <script>"use strict";
+var __knownSymbol7 = (name2, symbol) => (symbol = Symbol[name2]) ? symbol : /* @__PURE__ */ Symbol.for("Symbol." + name2);
+var __typeError7 = (msg) => {
+  throw TypeError(msg);
+};
+var __await7 = function(promise, isYieldStar) {
+  this[0] = promise;
+  this[1] = isYieldStar;
+};
+var __yieldStar7 = (value) => {
+  var obj = value[__knownSymbol7("asyncIterator")], isAwait = false, method, it = {};
+  if (obj == null) {
+    obj = value[__knownSymbol7("iterator")]();
+    method = (k) => it[k] = (x) => obj[k](x);
+  } else {
+    obj = obj.call(value);
+    method = (k) => it[k] = (v) => {
+      if (isAwait) {
+        isAwait = false;
+        if (k === "throw") throw v;
+        return v;
+      }
+      isAwait = true;
+      return {
+        done: false,
+        value: new __await7(new Promise((resolve) => {
+          var x = obj[k](v);
+          if (!(x instanceof Object)) __typeError7("Object expected");
+          resolve(x);
+        }), 1)
+      };
+    };
+  }
+  return it[__knownSymbol7("iterator")] = () => it, method("next"), "throw" in obj ? method("throw") : it.throw = (x) => {
+    throw x;
+  }, "return" in obj && method("return"), it;
+};
 var __knownSymbol6 = (name2, symbol) => (symbol = Symbol[name2]) ? symbol : /* @__PURE__ */ Symbol.for("Symbol." + name2);
 var __typeError6 = (msg) => {
   throw TypeError(msg);
@@ -3739,7 +3775,7 @@ var mqtt = (() => {
     }
     function dv(t) {
       return __asyncGenerator(this, null, function* () {
-        Bs || (Bs = gn()), yield* __yieldStar6(__yieldStar5(__yieldStar4(__yieldStar3(__yieldStar2(__yieldStar(Bs.prototype[Jw].call(t)))))));
+        Bs || (Bs = gn()), yield* __yieldStar7(__yieldStar6(__yieldStar5(__yieldStar4(__yieldStar3(__yieldStar2(__yieldStar(Bs.prototype[Jw].call(t))))))));
       });
     }
     async function Li(t, e, r, { end: n }) {
@@ -4263,7 +4299,7 @@ var mqtt = (() => {
           try {
             for (var iter = __forAwait(r), more, temp, error; more = !(temp = yield new __await(iter.next())).done; more = false) {
               let i = temp.value;
-              yield* __yieldStar6(__yieldStar5(__yieldStar4(__yieldStar3(__yieldStar2(__yieldStar(i))))));
+              yield* __yieldStar7(__yieldStar6(__yieldStar5(__yieldStar4(__yieldStar3(__yieldStar2(__yieldStar(i)))))));
             }
           } catch (temp2) {
             error = [temp2];
@@ -11066,7 +11102,7 @@ safe-buffer/index.js:
   const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))), unb = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   let llave = LS("llave"), privK = null;
   const vistos = /* @__PURE__ */ new Map(), textoPase = (c, r, g, at) => new TextEncoder().encode(["loteria", c, r, g, at].join("|"));
-  let perm = LS("permiso"), permK = null;
+  let perm = LS("permiso"), permK = null, limSolo = (perm == null ? void 0 : perm.e) || 0;
   const puede = () => !!llave || !!perm && Date.now() < perm.e, hora = (t) => new Date(t).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
   const textoPermiso = (p) => new TextEncoder().encode(["loteria-permiso", p.x, p.y, p.e].join("|")), pubDe = (p) => ({ kty: "EC", crv: "P-256", x: p.x, y: p.y }), abreK = (j, u) => crypto.subtle.importKey("jwk", j, ECD, false, [u]);
   async function pase(c, r) {
@@ -11163,6 +11199,7 @@ safe-buffer/index.js:
         if (!await permisoBueno(p)) return "Ese permiso no es válido";
         const antes = perm;
         perm = p;
+        limSolo = p.e;
         permK = null;
         const z = await pase("AAAA", 0);
         if (!await revisa("AAAA", 0, z)) {
@@ -11873,8 +11910,30 @@ safe-buffer/index.js:
     hojaE.hidden = false;
   };
   const reglas = () => abre(`<h2>Cómo se juega</h2><p>Escoge las 16 cartas de tu tabla. La baraja se revuelve sola y el gritón va cantando una por una.</p><p>Cuando salga una carta que tengas, tócala para ponerle tu ficha. Si se te pasó, todavía la puedes marcar.</p><p>Al completar una jugada, toca <b>¡Buenas!</b> antes que los demás. Si dos gritan casi al mismo tiempo, es empate.</p><div class="jug6">${Object.keys(MODOS).map((k) => `<div>${mini(k)}<br>${MODOS[k][0]}</div>`).join("")}</div>`);
-  function sal() {
-    if (S && !S.solo) {
+  let finVisto = 0, avisoFin = 0;
+  setInterval(() => {
+    var _a2, _b;
+    if (!S) {
+      finVisto = avisoFin = 0;
+      return;
+    }
+    const e = S.solo ? llave ? 0 : limSolo : (_b = (_a2 = S.pz) == null ? void 0 : _a2.c) == null ? void 0 : _b.e;
+    if (!e) return;
+    const t = Date.now();
+    finVisto = S.fase === "fin" ? finVisto || t : 0;
+    if (t < e) {
+      if (e - t < 3e5 && avisoFin !== e) {
+        avisoFin = e;
+        toast(`El permiso vence a las ${hora(e)} y la mesa se cerrará`);
+      }
+      return;
+    }
+    if (S.fase === "juego" && t < e + 9e5 || finVisto && t - finVisto < 25e3) return;
+    sal(true);
+    toast("Se terminó el tiempo del anfitrión y la mesa se cerró");
+  }, 1e3);
+  function sal(cierre) {
+    if (S && !S.solo && !cierre) {
       if (host()) {
         const o = S.jug.find((p) => p.id !== me.id && !/^bot/.test(p.id) && enLinea(p.id));
         S.jug = S.jug.filter((p) => p.id !== me.id);
@@ -12084,7 +12143,7 @@ safe-buffer/index.js:
         LS("n", me.n);
       }
       const l = Permiso.lista();
-      if (llave) return abre(`<h2>Prestar anfitrión</h2><p>Crea un código para que otra persona abra mesas y empiece partidas desde su celular. Al vencer, deja de servir solo.</p><div class="tres">${[1, 3, 6].map((h) => `<button class="b ${h === 3 ? "" : "cr"} ch" data-a="presta" data-i="${h}">${h} ${h > 1 ? "horas" : "hora"}</button>`).join("")}</div>${l.length ? `<div class="pms">${l.map((o, i) => `<div><p><b>${Permiso.bonito(o.c)}</b><small>Vale hasta las ${hora(o.p.e)}</small></p><button class="b tu ch" data-a="mandap" data-i="${i}">${IC.com}Enviar</button></div>`).join("")}</div>` : ""}<button class="lig" data-a="sinclave">Quitar mi clave de este celular</button>`);
+      if (llave) return abre(`<h2>Prestar anfitrión</h2><p>Crea un código para que otra persona abra mesas y empiece partidas desde su celular. Al vencer, sus mesas se cierran solas.</p><div class="tres">${[1, 3, 6].map((h) => `<button class="b ${h === 3 ? "" : "cr"} ch" data-a="presta" data-i="${h}">${h} ${h > 1 ? "horas" : "hora"}</button>`).join("")}</div>${l.length ? `<div class="pms">${l.map((o, i) => `<div><p><b>${Permiso.bonito(o.c)}</b><small>Vale hasta las ${hora(o.p.e)}</small></p><button class="b tu ch" data-a="mandap" data-i="${i}">${IC.com}Enviar</button></div>`).join("")}</div>` : ""}<button class="lig" data-a="sinclave">Quitar mi clave de este celular</button>`);
       if (puede()) return abre(`<h2>Eres anfitrión</h2><p>Puedes abrir mesas, empezar partidas y jugar solo hasta las ${hora(perm.e)}.</p><button class="b cr ch" data-a="sinclave" style="margin-top:14px">Dejar de ser anfitrión</button>`);
       abre('<h2>Código de anfitrión</h2><p>Escribe el código que te prestaron o tu clave general.</p><input class="in cla" id="clave" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Código de anfitrión"><button class="b" data-a="ponclave">Activar</button>');
       (_a2 = $("#clave")) == null ? void 0 : _a2.focus();
